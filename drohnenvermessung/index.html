@@ -1336,13 +1336,10 @@ function terrainModel() {
   if (pts.length < 30) { S.hpts = S.hgrid = S.hstat = null; return 0; }
   pts = smoothHeights(pts);
   S.hgrid = hGrid(pts, 2);
-  // Bildblöcke mit GPS: Bezug sind die Maßstäbe (wie in der Ausgleichung). Ohne GPS bleibt der Bezug der Ausgleichung
-  // (mittlerer Boden), damit Stereo-Höhen, Maßstabshöhen und Modell zusammenpassen.
-  const gc = new Set(S.images.filter(m => m.hasGps).map(m => S.comp[m.id] ?? m.id)), bh = [];
-  for (const c of S.calibs) { const m = imgById(c.img); if (!c.on || !m || !gc.has(S.comp[m.id] ?? m.id)) continue; for (const p of [c.p1, c.p2]) { const r = hModelAt(m, p[0], p[1], m.Ts); if (r) bh.push(r.h); } }
-  const ref = bh.length ? bh.reduce((a, b) => a + b, 0) / bh.length : gc.size ? median(pts.map(p => p.hs)) : 0;
-  for (const p of pts) { p.h -= ref; p.hs -= ref; }
-  S.hpts = pts; S.hgrid = hGrid(pts, 2); S.hver = (S.hver || 0) + 1; S.hmap = null;
+  // Bezug bleibt die Ebene der Ausgleichung (mit GPS: mittlere Maßstabshöhe, ohne GPS: mittlerer Boden). Eine
+  // nachträgliche Verschiebung passte nicht mehr zur Kamerahöhe, mit der Stereo-Höhen und Maßstäbe gerechnet werden.
+  const ref = 0;
+  S.hpts = pts; S.hver = (S.hver || 0) + 1; S.hmap = null;
   const hs = pts.map(p => p.hs).sort((a, b) => a - b), q = f => hs[Math.min(hs.length - 1, Math.max(0, Math.round(f * (hs.length - 1))))];
   const noise = median(pts.map(p => Math.abs(p.h - p.hs))) * 1.48;
   S.hstat = { n: pts.length, lo: q(0.02), hi: q(0.98), range: q(0.98) - q(0.02), noise };
@@ -1384,17 +1381,7 @@ async function terrainSolve() {
   if (nbl) { solve(); pairResiduals(); applyT(); }
   // Höhe beider Maßstabsenden genau per Stereo-Korrelation (schon wenige cm Neigung verändern die Länge am Bildrand merklich)
   terrainModel();
-  const cs0 = S.calibs.filter(c => c.on && imgById(c.img));
-  if (S.hgrid && cs0.length) {
-    let k = 0;
-    for (const c of cs0) {
-      setProg(0.98, `Höhe der Maßstabsenden ${++k}/${cs0.length} …`); await tick();
-      const m = imgById(c.img), r = await barLineHeights(m, c);
-      if (r) { c.hs1 = r.h1; c.hs2 = r.h2; }
-      c.dhDone = true;
-    }
-    solve(); pairResiduals(); applyT();
-  }
+  await stereoBars(true);
   // Maßstabsfunde nach der Höhenkorrektur erneut prüfen
   const on = S.calibs.filter(c => c.on && imgById(c.img));
   if (on.length >= 3) {
@@ -1640,20 +1627,30 @@ function refreshTerrain() {
 }
 function resolveOnly() {
   if (!S.hg) barHeights(); calibrateAltitude(); placeInitial(); solve(); pairResiduals(); components2(); applyT(); refreshTerrain(); refresh(); draw();
-  if (S.hg && S.hgrid && S.calibs.some(c => c.on && !c.dhDone && imgById(c.img))) barStereo();
+  if (S.hg && S.hgrid && S.calibs.some(c => c.on && imgById(c.img))) barStereo();
 }
-// Höhe neuer Maßstabsenden per Stereo-Korrelation (wie in der Geländeauswertung), damit Maßstab und Messpunkte dieselben Höhen nutzen
+// Höhe der Maßstabsenden per Stereo-Korrelation (wie an den Messpunkten). Die Höhen hängen von der Lösung ab
+// (Kamerahöhe, Bildlage), die Lösung über die Maßstäbe von den Höhen: daher alle aktiven Maßstäbe neu messen und
+// wiederholen, bis sich nichts mehr ändert. Gespeicherte Höhen aus einer früheren Lösung passen sonst nicht mehr.
+async function stereoBars(prog) {
+  const cs = S.calibs.filter(c => c.on && imgById(c.img)).sort((a, b) => a.img - b.img);
+  if (!cs.length || !S.hgrid) return;
+  for (let round = 0; round < 3; round++) {
+    let dmax = 0, k = 0;
+    for (const c of cs) {
+      if (prog) { setProg(0.98, `Höhe der Maßstabsenden ${++k}/${cs.length} …`); await tick(); }
+      const r = await barLineHeights(imgById(c.img), c), o1 = c.hs1, o2 = c.hs2;
+      if (r) { c.hs1 = r.h1; c.hs2 = r.h2; } else c.hs1 = c.hs2 = null;
+      c.dhDone = true;
+      dmax = Math.max(dmax, o1 == null || c.hs1 == null ? (o1 == null && c.hs1 == null ? 0 : 1) : Math.max(Math.abs(o1 - c.hs1), Math.abs(o2 - c.hs2)));
+    }
+    solve(); pairResiduals(); components2(); applyT(); terrainModel();
+    if (dmax < 0.03) break;
+  }
+}
 async function barStereo() {
   if (S.busy) return; S.busy = true; refresh();
-  try {
-    for (const c of S.calibs.filter(c => c.on && !c.dhDone && imgById(c.img))) {
-      const m = imgById(c.img);
-      const r = await barLineHeights(m, c);
-      if (r) { c.hs1 = r.h1; c.hs2 = r.h2; }
-      c.dhDone = true;
-    }
-    solve(); pairResiduals(); components2(); applyT(); refreshTerrain();
-  } catch (e) { console.error(e); }
+  try { await stereoBars(false); refreshTerrain(); } catch (e) { console.error(e); }
   S.busy = false; refresh(); draw();
 }
 
