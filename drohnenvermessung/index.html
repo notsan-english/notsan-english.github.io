@@ -1772,7 +1772,7 @@ function drawHeightMap() {
 }
 function updateHLeg() {
   const el = $('#hleg'), on = S.showH && S.hstat; el.hidden = !on; if (!on) return;
-  el.innerHTML = `Geländehöhe ${hRef()}<i style="background:linear-gradient(90deg,${HRAMP.map(c => `rgb(${c})`).join(',')})"></i><span><b>${fmt(S.hstat.lo, 1)} m</b><b>${fmt(S.hstat.hi, 1)} m</b></span>`;
+  el.innerHTML = `Geländehöhe ${hRef()}<i style="background:linear-gradient(90deg,${HRAMP.map(c => `rgb(${c})`).join(',')})"></i><span><b>${fmt(S.hstat.lo - hOff(), 1)} m</b><b>${fmt(S.hstat.hi - hOff(), 1)} m</b></span>`;
 }
 function label(t, x, y, col = '#fff', bg = 'rgba(14,18,21,.88)') {
   ctx.font = `600 ${13 * K}px "Barlow Semi Condensed",Barlow,sans-serif`;
@@ -1945,7 +1945,7 @@ function info(ms) {
   const note = noBar ? ' · Bildblock ohne eigenen Maßstab: Maßstab über Flughöhe übertragen' : '';
   if (ms.type === 'point') {
     const ll = w2ll(...W[0]);
-    return { main: ll ? `${fmt(ll[0], 7)}°, ${fmt(ll[1], 7)}°` : `x ${fmt(W[0][0], 2)} / y ${fmt(-W[0][1], 2)} m`, det: `lokal: ${fmt(W[0][0], 2)} m O, ${fmt(-W[0][1], 2)} m N${hOn ? ` · Höhe ${hTxt(Hs[0])}` : ''}${ll ? ` · GPS-Lage ±${fmt(SIG_GPS * 2, 0)} m` : ' · ohne GPS: lokale Koordinaten, nicht eingenordet'}`, sig: NaN, h: Hs[0].h };
+    return { main: ll ? `${fmt(ll[0], 7)}°, ${fmt(ll[1], 7)}°` : `x ${fmt(W[0][0], 2)} / y ${fmt(-W[0][1], 2)} m`, det: `lokal: ${fmt(W[0][0], 2)} m O, ${fmt(-W[0][1], 2)} m N${hOn ? ` · Höhe ${hTxt({ ...Hs[0], h: Hs[0].h - hOff() })}` : ''}${ll ? ` · GPS-Lage ±${fmt(SIG_GPS * 2, 0)} m` : ' · ohne GPS: lokale Koordinaten, nicht eingenordet'}`, sig: NaN, h: Hs[0].h };
   }
   const closed = ms.type === 'area' && pts.length >= 3;
   const segs = []; let len = 0, sm2 = 0, sc2 = 0;
@@ -1954,7 +1954,7 @@ function info(ms) {
   for (const p of pts) sc2 += (p.sc || 0.03) ** 2 + ptGs(p) ** 2;
   let slope = 0; for (let i = 0; i < n; i++) slope += Math.hypot(segs[i], Hs[(i + 1) % Hs.length].h - Hs[i].h);
   const hmin = Math.min(...Hs.map(q => q.h)), hmax = Math.max(...Hs.map(q => q.h)), dH = Hs[Hs.length - 1].h - Hs[0].h;
-  const hNote = hOn && hmax - hmin >= 0.05 ? (ms.type === 'area' ? ` · Höhen ${fmt(hmin, 1)} bis ${fmt(hmax, 1)} m` : ` · Höhenunterschied ${dH >= 0 ? '+' : ''}${fmt(dH, 2)} m · schräg ${fmt(slope, 2)} m`) : '';
+  const hNote = hOn && hmax - hmin >= 0.05 ? (ms.type === 'area' ? ` · Höhen ${fmt(hmin - hOff(), 1)} bis ${fmt(hmax - hOff(), 1)} m` : ` · Höhenunterschied ${dH >= 0 ? '+' : ''}${fmt(dH, 2)} m · schräg ${fmt(slope, 2)} m`) : '';
   if (ms.type === 'area') {
     if (pts.length < 3) return { main: `${fmt(len, 2)} m`, det: '', sig: NaN };
     let A = 0; for (let i = 0; i < W.length; i++) { const a = W[i], b = W[(i + 1) % W.length]; A += a[0] * b[1] - b[0] * a[1]; } A = Math.abs(A) / 2;
@@ -2339,11 +2339,17 @@ addEventListener('resize', () => { if (CAL.st) { calResize(); calDraw(); } });
 function rows() {
   return S.measures.map(ms => {
     const inf = info(ms) || {}, W = ms.pts.map(ptG), ll = W.map(p => w2ll(...p));
-    const hs = S.hgrid ? ms.pts.map(p => ptH(p).h) : [];
+    const ho = hOff(), hs = S.hgrid ? ms.pts.map(p => ptH(p).h - ho) : [];
     return { name: ms.name, typ: { dist: 'Strecke', path: 'Polylinie', area: 'Fläche', point: 'Punkt' }[ms.type], laenge: ms.type === 'area' ? NaN : inf.len, schraeg: ms.type === 'area' || !S.hgrid ? NaN : inf.slope, dh: ms.type === 'area' || !S.hgrid ? NaN : inf.dH, flaeche: inf.A, umfang: ms.type === 'area' ? inf.len : NaN, unsich: inf.sig, ll, W, ms, hs };
   });
 }
 function hRef() { return S.images.some(m => m.hasGps) ? 'über Maßstab' : 'über mittlerem Boden'; }
+// Anzeige-Bezug mit GPS: mittlere Höhe der aktiven Maßstäbe (gerechnet wird in der Ebene der Ausgleichung)
+function hOff() {
+  if (!S.images.some(m => m.hasGps)) return 0;
+  const v = []; for (const c of S.calibs) if (c.on && imgById(c.img)) for (const h of [c.hs1 ?? c.h1, c.hs2 ?? c.h2]) if (Number.isFinite(h)) v.push(h);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+}
 function csv(sep = ';') {
   const n = (x, d) => Number.isFinite(x) ? x.toFixed(d).replace('.', ',') : '';
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
@@ -2515,7 +2521,7 @@ function reportHtml(planUrl, title) {
     const val = ms.type === 'area' ? `${fmt(inf.A, 2)} m²` : ms.type === 'point' ? e(inf.main) : `${fmt(inf.len, 2)} m`;
     const unc = Number.isFinite(inf.sig) ? `±${fmt(inf.sig, 2)} ${ms.type === 'area' ? 'm²' : 'm'}` : '–';
     const det = (ms.type === 'area' ? `Umfang ${fmt(inf.len, 2)} m` : ms.type === 'path' ? (inf.segs || []).map(s => fmt(s, 2) + ' m').join(' + ') : '') + (S.hgrid && Number.isFinite(inf.dH) && ms.type !== 'area' ? ` · Höhenunterschied ${fmt(inf.dH, 2)} m, schräg ${fmt(inf.slope, 2)} m` : '');
-    const pts = ll.map((p, i) => p ? `P${i + 1}: ${fmt(p[0], 7)}° N, ${fmt(p[1], 7)}° O${S.hgrid ? ` · Höhe ${fmt(ptH(ms.pts[i]).h, 2)} m` : ''}` : '').join('<br>');
+    const pts = ll.map((p, i) => p ? `P${i + 1}: ${fmt(p[0], 7)}° N, ${fmt(p[1], 7)}° O${S.hgrid ? ` · Höhe ${fmt(ptH(ms.pts[i]).h - hOff(), 2)} m` : ''}` : '').join('<br>');
     return `<tr><td><i style="background:${ms.color}"></i>${e(ms.name)}</td><td>${typName(ms.type)}</td><td class="r"><b>${val}</b></td><td class="r ${inf.bad ? 'bad' : ''}">${unc}</td><td>${e(det)}</td><td class="pts">${pts}</td></tr>`;
   }).join('') || '<tr><td colspan="6">Keine Messungen.</td></tr>';
   const rowsC = S.calibs.filter(c => imgById(c.img)).map(c => {
