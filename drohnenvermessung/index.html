@@ -1380,7 +1380,8 @@ async function grayOf(m) {
   for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8;
   c.width = c.height = 1;
   const v = { g, w: gw, h: gh, r: gw / m.W };
-  grayCache.set(m.id, v); while (grayCache.size > 5) grayCache.delete(grayCache.keys().next().value);
+  // Stereo nutzt Messbild + bis zu 5 Nachbarn: alle sechs müssen in den Speicher passen (sonst wird bei jedem Punkt neu dekodiert)
+  grayCache.set(m.id, v); while (grayCache.size > 8) grayCache.delete(grayCache.keys().next().value);
   return v;
 }
 function bil(G, x, y) {
