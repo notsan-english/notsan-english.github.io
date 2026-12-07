@@ -1491,8 +1491,11 @@ async function pointHeight(m, u, v, dir) {
   const r0 = await stereoHeight(m, u, v);
   if (dir && !window.__DAnoDir) {
     const g = Math.max(1e-4, gsdOf(m)), L = dir.len || 1e9;
-    const ts = [...new Set([0.5, 0.75, 1].map(t => +Math.min(t, 0.45 * L).toFixed(3)))].filter(t => t >= 0.3), rs = [];
-    for (const t of ts) { const r = await stereoHeight(m, u + dir[0] * t / g, v + dir[1] * t / g); if (r) rs.push({ t, h: r.h, s: r.s }); }
+    const tsOf = a => [...new Set(a.map(t => +Math.min(t, 0.45 * L).toFixed(3)))].filter(t => t >= 0.3), rs = [];
+    const smp = async t => { const r = await stereoHeight(m, u + dir[0] * t / g, v + dir[1] * t / g); if (r) rs.push({ t, h: r.h, s: r.s }); };
+    for (const t of tsOf(window.__DAts || [0.3, 0.5, 0.75, 1])) await smp(t);
+    // weiter innen nicht messbar (Bildrand, Schatten): Zwischenstelle nachmessen
+    if (rs.length < 2) { for (const t of tsOf([0.4])) if (!rs.some(r => r.t === t)) await smp(t); rs.sort((a, b) => a.t - b.t); }
     let f = null;
     if (rs.length >= 3) {
       const n = rs.length, mt = rs.reduce((a, r) => a + r.t, 0) / n, mh = rs.reduce((a, r) => a + r.h, 0) / n, stt = rs.reduce((a, r) => a + (r.t - mt) ** 2, 0);
@@ -1504,10 +1507,12 @@ async function pointHeight(m, u, v, dir) {
     if (!f && rs.length && !r0) f = { h: rs[0].h, s: Math.max(0.12, rs[0].s) };
     if (f) {
       const tl = (x, y) => Math.max(0.15, 2.5 * Math.hypot(x.s, y.s));
-      if (r0 && Math.abs(r0.h - f.h) <= tl(r0, f)) return r0;
-      // setzt sich die Höhe am Punkt nach außen fort, liegt er auf einer zusammenhängenden Fläche (die Fläche innen ist
-      // dann eine Stufe, z. B. die nächste Modulreihe): Höhe am Punkt gilt
-      if (r0) { const ro = await stereoHeight(m, u - dir[0] * 0.3 / g, v - dir[1] * 0.3 / g); if (ro && Math.abs(ro.h - r0.h) <= tl(r0, ro)) return r0; }
+      const d = r0 ? r0.h - f.h : 0, tol = r0 ? tl(r0, f) : 0;
+      if (r0 && Math.abs(d) <= tol) return r0;
+      // Punkt höher als die Fläche innen: das Messfenster greift über die Kante auf First/Aufbau → Flächenhöhe.
+      // Punkt etwas tiefer: meist steigt die Fläche innen an (Dachneigung, nächste Modulreihe) → Höhe am Punkt
+      // behalten; erst ein deutlicher Sprung nach unten (Traufe, Boden dahinter) wird korrigiert.
+      if (r0 && d < 0 && -d < Math.max(0.5, 2 * tol)) return r0;
       return { h: f.h, s: Math.max(f.s, 0.1), n: r0 ? r0.n : 0, edge: true };
     }
   }
