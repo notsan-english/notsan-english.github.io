@@ -206,6 +206,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <button id="bNorth" title="Nordpfeil: ziehen zum freien Drehen, klicken für Norden oben"><svg width="20" height="20" viewBox="0 0 24 24"><g id="northG"><path d="M12 3l4 9h-8z" fill="#ef5a12"/><path d="M12 21l-4-9h8z" fill="currentColor" opacity=".55"/></g></svg></button>
       <button id="bFit" title="Alles zeigen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button id="bSeam" aria-pressed="true" title="Nahtlinien (beste Bildmitte)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3zM12 3l-3 9 3 9"/></svg></button>
+      <button id="bOrtho" aria-pressed="true" title="Orthofoto: Bilder über das Höhenmodell entzerrt, damit Boden und Dächer an den Nähten zusammenpassen" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18l5-11h8l5 11z"/><path d="M8 7l1.5 11M16 7l-1.5 11M5.5 12.5h13"/></svg></button>
       <button id="bExp" title="Exportieren (Lageplan, Fotos, Bericht, Werte)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg></button>
       <button id="bNames" aria-pressed="true" title="Namen der Messungen auf der Karte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></button>
       <button id="bHgt" aria-pressed="false" title="Geländehöhen (aus Bildparallaxe)" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20l6-10 4 6 3-4 7 8z"/><path d="M8 10l2-3"/></svg></button>
@@ -341,7 +342,7 @@ const SWATCH = [...MCOL, '#e53935', '#2e7d32', '#f4f4f4'], ALPHA0 = 0.25;
 const rgba = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 const CV_URLS = ['https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js', 'https://unpkg.com/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js'];
 
-const S = { names: true, showNet: true, images: [], pairs: [], calibs: [], measures: [], origin: null, view: { cx: 0, cy: 0, z: 1 }, tool: 'pan', draft: null,
+const S = { names: true, showNet: true, ortho: true, images: [], pairs: [], calibs: [], measures: [], origin: null, view: { cx: 0, cy: 0, z: 1 }, tool: 'pan', draft: null,
   seams: true, outlines: false, sel: null, hover: null, comp: {}, stats: null, kAlt: 1, learnedHue: null, scanKey: '', nid: 1, busy: false };
 
 // ---------- kleine Helfer
@@ -1736,11 +1737,169 @@ function clipHalf(poly, f) {
 function inPoly(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function imageAt(X, Y) {
   let best = null, bd = 1e18;
+  if (orthoOn()) {
+    // wie im Orthofoto: unter den Bildern, die die Stelle zeigen, das mit der nächsten Bildmitte (oder das oberste)
+    let near = null, nd = 1e18;
+    for (const m of S.images) { const d = (m.c[0] - X) ** 2 + (m.c[1] - Y) ** 2; if (insideImg(m, g2i(m, X, Y))) { if (!S.seams) best = m; else if (d < bd) { bd = d; best = m; } } if (d < nd) { nd = d; near = m; } }
+    return best || near;
+  }
   for (const m of S.images) if (m.cell && m.cell.length && inPoly([X, Y], m.cell)) return m;
   for (const m of S.images) { const d = (m.c[0] - X) ** 2 + (m.c[1] - Y) ** 2, inside = inPoly([X, Y], m.fp); if ((inside ? d : d + 1e12) < bd) { bd = inside ? d : d + 1e12; best = m; } }
   return best;
 }
 
+// ---------- Orthofoto: jedes Bild wird über das Höhenmodell auf seine Bodenlage entzerrt (WebGL2). Ohne Entzerrung
+// passt das Mosaik nur in einer Höhe zusammen; bei 20 m Flughöhe springen Boden und Dächer an den Nähten um Meter.
+function orthoOn() { return S.ortho !== false && !PHOTO && !!S.hgrid && !!(S.hraw || S.hpts) && !!glInit('scr'); }
+// Höhe des Oberflächenmodells in Bodenlage (bilinear; außerhalb: geglättetes Modell)
+function dsmAt(X, Y) {
+  const R = gRaster(), fx = (X - R.x0) / R.cs - 0.5, fy = (Y - R.y0) / R.cs - 0.5, i = Math.floor(fx), j = Math.floor(fy), ax = fx - i, ay = fy - j;
+  let sw = 0, sh = 0;
+  for (const [a, b, w] of [[i, j, (1 - ax) * (1 - ay)], [i + 1, j, ax * (1 - ay)], [i, j + 1, (1 - ax) * ay], [i + 1, j + 1, ax * ay]]) {
+    if (a < 0 || b < 0 || a >= R.nx || b >= R.ny) continue; const h = R.H[b * R.nx + a]; if (h === h && w > 0) { sw += w; sh += w * h; }
+  }
+  if (sw > 1e-6) return sh / sw;
+  const r = hModel(X, Y); return r ? r.h : 0;
+}
+// Bildpunkt → Bodenlage (Schnitt des Sehstrahls mit dem Oberflächenmodell) und zurück
+function i2g(m, u, v) {
+  const D = toW(m, u, v), H = camH(m, m.T), tx = m.T.tx, ty = m.T.ty; if (!(H > 0)) return D;
+  let h = 0, G = D;
+  for (let it = 0; it < 6; it++) {
+    const f = 1 - clamp(h, -0.45 * H, 0.6 * H) / H; G = [tx + (D[0] - tx) * f, ty + (D[1] - ty) * f];
+    const h2 = dsmAt(G[0], G[1]); if (Math.abs(h2 - h) < 0.01) break; h = it < 2 ? h2 : (h + h2) / 2;
+  }
+  return G;
+}
+function g2i(m, X, Y) {
+  const H = camH(m, m.T); if (!(H > 0)) return toI(m, X, Y);
+  const f = 1 - clamp(dsmAt(X, Y), -0.45 * H, 0.6 * H) / H; return toI(m, m.T.tx + (X - m.T.tx) / f, m.T.ty + (Y - m.T.ty) / f);
+}
+// Kartenlage ↔ Bildpunkt, je nach Darstellung
+function i2w(m, u, v) { return orthoOn() ? i2g(m, u, v) : toW(m, u, v); }
+function w2i(m, X, Y) { return orthoOn() ? g2i(m, X, Y) : toI(m, X, Y); }
+function ptV(p) { const m = imgById(p.i); return m ? i2w(m, p.u, p.v) : [0, 0]; }
+// Bildumriss auf der Karte
+function fpD(m) {
+  if (!orthoOn()) return m.fp;
+  const key = `${gRaster().key}|${m.T.tx},${m.T.ty},${m.T.a},${m.T.b}`;
+  if (m.fpG && m.fpG.key === key) return m.fpG.p;
+  const p = [], n = 8; for (const [a, b, c, d] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) for (let k = 0; k < n; k++) { const t = k / n; p.push(i2g(m, (a + (c - a) * t) * m.W, (b + (d - b) * t) * m.H)); }
+  m.fpG = { key, p }; return p;
+}
+function insideImg(m, uv) { return uv[0] >= 0 && uv[1] >= 0 && uv[0] <= m.W && uv[1] <= m.H; }
+// WebGL-Kontexte: einer für den Bildschirm, einer für den Export (getrennt, damit sich beide nicht stören)
+const GLS = {};
+function glInit(name = 'scr') {
+  if (GLS[name] !== undefined && GLS[name] !== null) return GLS[name] || null;
+  if (GLS.scr === false) return null;
+  try {
+    const c = document.createElement('canvas'), gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, depth: true });
+    if (!gl) { GLS[name] = false; return null; }
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, `#version 300 es
+in vec2 aW; in vec2 aT; uniform vec3 uM0; uniform vec3 uM1; out vec2 vW; out vec2 vT;
+void main() { vW = aW; vT = aT; gl_Position = vec4(dot(uM0, vec3(aW, 1.0)), dot(uM1, vec3(aW, 1.0)), 0.0, 1.0); }`));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; in vec2 vW; in vec2 vT; uniform sampler2D uTex; uniform vec2 uC; uniform float uD; out vec4 o;
+void main() { if (vT.x < 0.0 || vT.y < 0.0 || vT.x > 1.0 || vT.y > 1.0) discard; o = texture(uTex, vT); o.a = 1.0;
+  gl_FragDepth = uD >= 0.0 ? uD : clamp(distance(vW, uC) / 4000.0, 0.0, 1.0); }`));
+    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    const L = n => gl.getUniformLocation(pr, n);
+    const g = { c, gl, pr, aW: gl.getAttribLocation(pr, 'aW'), aT: gl.getAttribLocation(pr, 'aT'), uM0: L('uM0'), uM1: L('uM1'), uC: L('uC'), uD: L('uD'), uTex: L('uTex'),
+      max: Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE), ...gl.getParameter(gl.MAX_VIEWPORT_DIMS)), idx: null, tex: new WeakMap(), mesh: new WeakMap() };
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); GLS[name] = null; draw(); });
+    return GLS[name] = g;
+  } catch (e) { console.error(e); GLS[name] = false; return null; }
+}
+const MESH_NX = 48, MESH_NY = 36;
+function glMesh(g, m) {
+  const gl = g.gl, key = `${gRaster().key}|${m.T.tx},${m.T.ty},${m.T.a},${m.T.b}`; let me = g.mesh.get(m);
+  if (me && me.key === key) return me;
+  let d = m.gmeshD && m.gmeshD.key === key ? m.gmeshD.d : null;
+  if (!d) {
+    d = new Float32Array((MESH_NX + 1) * (MESH_NY + 1) * 4); let o = 0;
+    for (let j = 0; j <= MESH_NY; j++) for (let i = 0; i <= MESH_NX; i++) { const u = i / MESH_NX, v = j / MESH_NY, G = i2g(m, u * m.W, v * m.H); d[o++] = G[0]; d[o++] = G[1]; d[o++] = u; d[o++] = v; }
+    m.gmeshD = { key, d };
+  }
+  const buf = me ? me.buf : gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW);
+  me = { key, buf }; g.mesh.set(m, me); return me;
+}
+function glIdx(g) {
+  const gl = g.gl; if (g.idx) return g.idx;
+  const a = new Uint16Array(MESH_NX * MESH_NY * 6); let o = 0; const W = MESH_NX + 1;
+  for (let j = 0; j < MESH_NY; j++) for (let i = 0; i < MESH_NX; i++) { const q = j * W + i; a.set([q, q + 1, q + W, q + 1, q + W + 1, q + W], o); o += 6; }
+  g.idx = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW); return g.idx;
+}
+function glTexFrom(g, src, mip) {
+  const gl = g.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  return t;
+}
+function glTex(g, m) {
+  const x = g.tex.get(m); if (x && x.bmp === m.bmp) return x.t;
+  if (x) g.gl.deleteTexture(x.t);
+  const t = glTexFrom(g, m.bmp, true); g.tex.set(m, { bmp: m.bmp, t }); return t;
+}
+// Welt → Clip-Koordinaten eines Ausschnitts (ox, oy, w, h in Zielpixeln) der aktuellen Ansicht (CW × CH, Zoom in px/m)
+function glMat(ox, oy, w, h, sc) {
+  const v = S.view, r = v.rot || 0, c = Math.cos(r) * v.z * sc, s = Math.sin(r) * v.z * sc, X0 = CW * sc / 2, Y0 = CH * sc / 2;
+  // x = c (X − cx) − s (Y − cy) + X0,  y = s (X − cx) + c (Y − cy) + Y0
+  const ax = c, bx = -s, cx = -c * v.cx + s * v.cy + X0 - ox, ay = s, by = c, cy = -s * v.cx - c * v.cy + Y0 - oy;
+  return [[2 * ax / w, 2 * bx / w, 2 * cx / w - 1], [-2 * ay / h, -2 * by / h, 1 - 2 * cy / h]];
+}
+function glBegin(g, ox, oy, w, h, sc, clear = true) {
+  const gl = g.gl;
+  if (g.c.width !== w || g.c.height !== h) { g.c.width = w; g.c.height = h; clear = true; }
+  gl.viewport(0, 0, w, h);
+  if (clear) { gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND);
+  gl.useProgram(g.pr); const M = glMat(ox, oy, w, h, sc); gl.uniform3fv(g.uM0, M[0]); gl.uniform3fv(g.uM1, M[1]); gl.uniform1i(g.uTex, 0);
+}
+function glDrawOne(g, m, t) {
+  const gl = g.gl, mesh = glMesh(g, m), idx = glIdx(g), n = S.images.length;
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
+  gl.enableVertexAttribArray(g.aW); gl.vertexAttribPointer(g.aW, 2, gl.FLOAT, false, 16, 0);
+  gl.enableVertexAttribArray(g.aT); gl.vertexAttribPointer(g.aT, 2, gl.FLOAT, false, 16, 8);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.uniform2f(g.uC, m.c[0], m.c[1]);
+  // Nahtlinien: je Stelle das Bild mit der nächsten Bildmitte (geringste Schräge); sonst das zuletzt geladene oben
+  gl.uniform1f(g.uD, S.seams ? -1 : 1 - (S.images.indexOf(m) + 1) / (n + 1));
+  gl.drawElements(gl.TRIANGLES, MESH_NX * MESH_NY * 6, gl.UNSIGNED_SHORT, 0);
+}
+// Bildschirm: Mosaik in den 2D-Canvas übernehmen
+function drawOrthoScreen() {
+  const g = glInit('scr'), w = Math.round(CW * dpr), h = Math.round(CH * dpr);
+  if (!g || w > g.max || h > g.max) return false;
+  glBegin(g, 0, 0, w, h, dpr); for (const m of S.images) glDrawOne(g, m, glTex(g, m));
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(g.c, 0, 0); return true;
+}
+// Export: in Kacheln rendern; getBmp(m) → {bmp, done()} (volle Auflösung), ohne Angabe die Anzeige-Bitmaps
+async function drawOrthoExport(getBmp, onStep) {
+  const g = glInit('exp'); if (!g) return false;
+  const T = g.max, W = Math.round(CW * dpr), H = Math.round(CH * dpr), nx = Math.ceil(W / T), ny = Math.ceil(H / T), tot = nx * ny; let n = 0;
+  for (let ty = 0; ty < ny; ty++) for (let tx = 0; tx < nx; tx++) {
+    const ox = tx * T, oy = ty * T, w = Math.min(T, W - ox), h = Math.min(T, H - oy);
+    // nur Bilder, deren Umriss die Kachel berührt
+    const list = S.images.filter(m => { const pp = fpD(m).map(q => w2s(q[0], q[1]).map(z => z * dpr)), xs = pp.map(q => q[0]), ys = pp.map(q => q[1]); return Math.max(...xs) >= ox && Math.min(...xs) <= ox + w && Math.max(...ys) >= oy && Math.min(...ys) <= oy + h; });
+    glBegin(g, ox, oy, w, h, dpr);
+    for (const m of list) {
+      if (!getBmp) { glDrawOne(g, m, glTex(g, m)); continue; }
+      const b = await getBmp(m); glBegin(g, ox, oy, w, h, dpr, false);
+      const t = glTexFrom(g, b.bmp, false); glDrawOne(g, m, t); g.gl.deleteTexture(t); b.done();
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(g.c, 0, 0, w, h, ox, oy, w, h);
+    onStep && onStep(++n / tot); await tick();
+  }
+  return true;
+}
 // ---------- Zeichnen
 const cvs = $('#map');
 let ctx = cvs.getContext('2d');
@@ -1762,6 +1921,7 @@ function polyPath(pts) { ctx.beginPath(); pts.forEach((p, i) => { const s = w2s(
 function clearCanvas() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = EXPORT ? '#ffffff' : '#1c2227'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; }
 async function drawImages(getBmp, onStep) {
   // getBmp(m) → {bmp, dsc, done()}; ohne Angabe die Anzeige-Bitmaps. Pro Durchgang neu laden (Speicher bei Vollauflösung).
+  if (orthoOn() && await drawOrthoExport(getBmp, onStep)) return;
   const ims = S.images, get = getBmp || (m => ({ bmp: m.bmp, dsc: m.dsc, done() { } }));
   const total = ims.length * (S.seams ? 2 : 1); let n = 0;
   for (const m of ims) { const g = await get(m); setImgTf(m, g.dsc); ctx.drawImage(g.bmp, 0, 0); g.done(); onStep && onStep(++n / total); }
@@ -1772,9 +1932,9 @@ async function drawImages(getBmp, onStep) {
 }
 function render() {
   clearCanvas();
-  const ims = S.images;
-  for (const m of ims) { setImgTf(m); ctx.drawImage(m.bmp, 0, 0); }
-  if (S.seams) for (const m of ims) {
+  const ims = S.images, ortho = orthoOn() && drawOrthoScreen();
+  if (!ortho) for (const m of ims) { setImgTf(m); ctx.drawImage(m.bmp, 0, 0); }
+  if (S.seams && !ortho) for (const m of ims) {
     if (!m.cell || m.cell.length < 3) continue;
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); polyPath(m.cell); ctx.clip(); setImgTf(m); ctx.drawImage(m.bmp, 0, 0); ctx.restore();
   }
@@ -1785,15 +1945,15 @@ function drawOverlay() {
   const ims = S.images;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (!EXPORT) {
-    if (S.outlines) { ctx.lineWidth = 1.5; for (const m of ims) { ctx.strokeStyle = m.id === S.hover ? '#ffffff' : 'rgba(255,255,255,.45)'; polyPath(m.fp); ctx.stroke(); } }
-    else if (S.hover) { const m = imgById(S.hover); if (m) { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; polyPath(m.fp); ctx.stroke(); } }
+    if (S.outlines) { ctx.lineWidth = 1.5; for (const m of ims) { ctx.strokeStyle = m.id === S.hover ? '#ffffff' : 'rgba(255,255,255,.45)'; polyPath(fpD(m)); ctx.stroke(); } }
+    else if (S.hover) { const m = imgById(S.hover); if (m) { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; polyPath(fpD(m)); ctx.stroke(); } }
   }
   if (S.showH && S.hgrid && !EXPORT) drawHeightMap();
   if (S.showNet && ims.length) drawGeoNet(); else S.netInfo = null;
   // Maßstäbe
   for (const c of S.calibs) {
     const m = imgById(c.img); if (!m || (EXPORT && !c.on)) continue;
-    const a = w2s(...toW(m, ...c.p1)), b = w2s(...toW(m, ...c.p2));
+    const a = w2s(...i2w(m, ...c.p1)), b = w2s(...i2w(m, ...c.p2));
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 6 * K; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
     ctx.strokeStyle = c.on ? '#00e5ff' : '#7a8790'; ctx.lineWidth = 2.5 * K; ctx.setLineDash(c.on ? [] : [5 * K, 4 * K]); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.setLineDash([]);
@@ -1807,48 +1967,64 @@ function drawOverlay() {
 }
 const HRAMP = [[44, 123, 182], [0, 166, 202], [144, 235, 157], [249, 208, 87], [242, 158, 46], [215, 25, 28]];
 function hColor(t) { t = clamp(t, 0, 1) * (HRAMP.length - 1); const i = Math.min(HRAMP.length - 2, t | 0), f = t - i, a = HRAMP[i], b = HRAMP[i + 1]; return [0, 1, 2].map(k => Math.round(a[k] + (b[k] - a[k]) * f)); }
-// Höhenraster für die Anzeige (Geonetz, Höhenkarte), je Modellstand einmal berechnet. Es liegt in Anzeige-Lage:
-// Ein Dach erscheint im Luftbild radial nach außen versetzt (bei 4 m Höhe und 20 m Flughöhe bis zu einigen Metern).
-// Jeder Verknüpfungspunkt wird daher dort eingetragen, wo er in dem Bild liegt, das an dieser Stelle im Mosaik zu sehen ist.
-function hRaster() {
-  const ims = S.images, key = `${S.hver}|${S.seams ? 1 : 0}|${ims.length}|${ims.reduce((a, m) => a + m.T.tx * 1.3 + m.T.ty * 0.7 + m.T.a * 11 + m.T.b * 7, 0).toFixed(4)}|${window.__DAoldRas ? 1 : 0}`;
+// Höhenraster für Geonetz und Höhenkarte, je Modellstand einmal berechnet. Im Orthofoto liegt es in Bodenlage
+// (wie die entzerrten Bilder). Unentzerrt erscheint ein Dach im Luftbild radial nach außen versetzt (bei 4 m Höhe und
+// 20 m Flughöhe bis zu einigen Metern); dann wird jeder Punkt dort eingetragen, wo er im dort sichtbaren Bild liegt.
+function hRaster() { return orthoOn() ? gRaster() : dRaster(); }
+function gRaster() {
+  const key = `g|${S.hver}`;
+  if (S.gras && S.gras.key === key) return S.gras;
+  return S.gras = buildRaster(rawPts(), key);
+}
+function dRaster() {
+  const ims = S.images, key = `d|${S.hver}|${S.seams ? 1 : 0}|${ims.length}|${tKey()}`;
   if (S.hras && S.hras.key === key) return S.hras;
-  let src = S.hpts;
-  if (!window.__DAoldRas) {
-    const top = (x, y) => { let best = null, bd = 1e18; const q = [x, y]; for (const m of ims) { if (!m.fp || !inPoly(q, m.fp)) continue; if (!S.seams) { best = m; continue; } const d = (m.c[0] - x) ** 2 + (m.c[1] - y) ** 2; if (d < bd) { bd = d; best = m; } } return best; };
-    // alle Punkte (Bodenlage) in die Anzeige-Lage des dort sichtbaren Bilds umrechnen: X = Nadir + (Boden − Nadir) · H / (H − h)
-    const dsp = [], cam = new Map(ims.map(m => [m, camH(m, m.T)]));
-    const disp = (m, p) => { const H = cam.get(m); if (!(H > 0) || p.h > 0.9 * H) return null; const f = H / (H - p.h); return [m.T.tx + (p.x - m.T.tx) * f, m.T.ty + (p.y - m.T.ty) * f]; };
-    for (const p of S.hraw || S.hpts) {
-      let m = top(p.x, p.y); if (!m) continue; let X = disp(m, p); if (!X) continue;
-      const m2 = top(X[0], X[1]); if (m2 && m2 !== m) { const X2 = disp(m2, p); if (X2) X = X2; }
-      dsp.push({ x: X[0], y: X[1], h: p.h });
-    }
-    if (dsp.length >= 30) src = dsp;
+  const top = (x, y) => { let best = null, bd = 1e18; const q = [x, y]; for (const m of ims) { if (!m.fp || !inPoly(q, m.fp)) continue; if (!S.seams) { best = m; continue; } const d = (m.c[0] - x) ** 2 + (m.c[1] - y) ** 2; if (d < bd) { bd = d; best = m; } } return best; };
+  // alle Punkte (Bodenlage) in die Anzeige-Lage des dort sichtbaren Bilds umrechnen: X = Nadir + (Boden − Nadir) · H / (H − h)
+  const dsp = [], cam = new Map(ims.map(m => [m, camH(m, m.T)]));
+  const disp = (m, p) => { const H = cam.get(m); if (!(H > 0) || p.h > 0.9 * H) return null; const f = H / (H - p.h); return [m.T.tx + (p.x - m.T.tx) * f, m.T.ty + (p.y - m.T.ty) * f]; };
+  for (const p of rawPts()) {
+    let m = top(p.x, p.y); if (!m) continue; let X = disp(m, p); if (!X) continue;
+    const m2 = top(X[0], X[1]); if (m2 && m2 !== m) { const X2 = disp(m2, p); if (X2) X = X2; }
+    dsp.push({ x: X[0], y: X[1], h: p.h });
   }
-  const fine = src !== S.hpts;
+  return S.hras = buildRaster(dsp.length >= 30 ? dsp : S.hpts, key);
+}
+// Einzelpunkte für die Raster: ohne Punkte weit unter dem tiefsten Gelände (Spiegelungen in PV-Modulen und Fenstern
+// liefern eine Parallaxe wie von tief unter der Oberfläche) oder weit über dem höchsten Dach
+function rawPts() {
+  const all = S.hraw || S.hpts, st = S.hstat; if (!st) return all;
+  const lo = st.lo - Math.max(0.8, 0.15 * st.range), hi = st.hi + Math.max(1.5, 0.25 * st.range);
+  return all.filter(p => p.h >= lo && p.h <= hi);
+}
+function tKey() { return S.images.reduce((a, m) => a + m.T.tx * 1.3 + m.T.ty * 0.7 + m.T.a * 11 + m.T.b * 7, 0).toFixed(4); }
+function buildRaster(src, key) {
   let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
   for (const p of src) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
   const cs = Math.max(0.4, Math.max(x1 - x0, y1 - y0) / 260), nx = Math.ceil((x1 - x0) / cs) + 1, ny = Math.ceil((y1 - y0) / cs) + 1, H0 = new Float32Array(nx * ny).fill(NaN);
-  // fein: Median der Einzelhöhen im Umkreis von 0,8 m (Dachflächen und Kanten bleiben erhalten, Fehlzuordnungen fallen
-  // heraus); wo zu wenige Punkte liegen, das geglättete Modell
-  // Auf Dächern (dunkle PV-Module, steile Flächen) liegen oft nur wenige Punkte: Umkreis schrittweise vergrößern
-  const rf = Math.max(0.8, 1.5 * cs), Gf = fine ? hGrid(src, rf) : null, rads = [rf, 1.5 * rf, 2.2 * rf];
+  // Median der Einzelhöhen im Umkreis von 0,8 m (Dachflächen und Kanten bleiben erhalten, Fehlzuordnungen fallen heraus).
+  // Auf Dächern (dunkle PV-Module, steile Flächen) liegen oft nur wenige Punkte: Umkreis schrittweise vergrößern,
+  // sonst das geglättete Modell
+  const rf = Math.max(0.8, 1.5 * cs), Gf = hGrid(src, rf), rads = [rf, 1.5 * rf, 2.2 * rf];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const X = x0 + (i + 0.5) * cs, Y = y0 + (j + 0.5) * cs;
-    if (Gf) { let nf = null; for (const r of rads) { nf = hNear(Gf, X, Y, r); if (nf.length >= 6) break; } if (nf.length >= 6) { H0[j * nx + i] = median(nf.map(q => q.h)); continue; } }
+    let nf = null; for (const r of rads) { nf = hNear(Gf, X, Y, r); if (nf.length >= 6) break; }
+    if (nf.length >= 6) { H0[j * nx + i] = median(nf.map(q => q.h)); continue; }
     const nb = hNear(S.hgrid, X, Y, Math.max(3, 2.5 * cs)); if (nb.length < 2) continue;
     let sw = 0, sh = 0; for (const q of nb) { const w = 1 / ((q.x - X) ** 2 + (q.y - Y) ** 2 + 0.3); sw += w; sh += w * q.hs; }
     H0[j * nx + i] = sh / sw;
   }
-  // leicht nachglätten (3 × 3), damit Höhenlinien nicht ausfransen
-  const H = Gf ? new Float32Array(nx * ny).fill(NaN) : H0;
-  if (Gf) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    if (H0[j * nx + i] !== H0[j * nx + i]) continue; let s = 0, n = 0;
-    for (let b = Math.max(0, j - 1); b <= Math.min(ny - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(nx - 1, i + 1); a++) { const h = H0[b * nx + a]; if (h === h) { s += h; n++; } }
-    H[j * nx + i] = s / n;
-  }
-  return S.hras = { x0, y0, cs, nx, ny, H, ver: S.hver, key, iso: null };
+  // kantenerhaltend glätten: Median über ca. 2 × 2 m (Rauschen weg, Dachkanten und Flächenneigung bleiben), dann 3 × 3 Mittel,
+  // damit Höhenlinien und Entzerrung nicht ausfransen oder wellen
+  const filt = (A, r, med) => { const B = new Float32Array(nx * ny).fill(NaN), buf = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      if (A[j * nx + i] !== A[j * nx + i]) continue; buf.length = 0; let s = 0;
+      for (let b = Math.max(0, j - r); b <= Math.min(ny - 1, j + r); b++) for (let a = Math.max(0, i - r); a <= Math.min(nx - 1, i + r); a++) { const h = A[b * nx + a]; if (h === h) { buf.push(h); s += h; } }
+      B[j * nx + i] = med ? median(buf) : s / buf.length;
+    }
+    return B; };
+  const H = filt(filt(H0, Math.max(1, Math.round(1 / cs)), true), 1, false);
+  return { x0, y0, cs, nx, ny, H, ver: S.hver, key, iso: null };
 }
 function buildHeightMap() {
   const R = hRaster(), { nx, ny } = R, c = mkCanvas(nx, ny), x = c.getContext('2d'), id = x.createImageData(nx, ny), lo = S.hstat.lo, span = Math.max(0.5, S.hstat.hi - lo);
@@ -1882,12 +2058,12 @@ function isoLines() {
 }
 // Geonetz: dezentes Raster in Metern (nach Norden ausgerichtet) und farbige Höhenlinien aus dem Geländemodell
 function drawGeoNet() {
-  const all = S.images.flatMap(m => m.fp || []); if (!all.length) { S.netInfo = null; return; }
+  const all = S.images.flatMap(m => m.fp ? fpD(m) : []); if (!all.length) { S.netInfo = null; return; }
   let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (const p of all) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
   const z = S.view.z, gs = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].find(v => v * z >= 55 * K) || 1000;
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'butt';
   // nur auf den Bildern zeichnen (nicht in den leeren Hintergrund)
-  ctx.beginPath(); for (const m of S.images) if (m.fp && m.fp.length >= 3) m.fp.forEach((q, i) => { const a = w2s(q[0], q[1]); i ? ctx.lineTo(a[0], a[1]) : ctx.moveTo(a[0], a[1]); }); ctx.clip('nonzero');
+  ctx.beginPath(); for (const m of S.images) if (m.fp && m.fp.length >= 3) fpD(m).forEach((q, i) => { const a = w2s(q[0], q[1]); i ? ctx.lineTo(a[0], a[1]) : ctx.moveTo(a[0], a[1]); }); ctx.clip('nonzero');
   for (const major of [false, true]) {
     ctx.beginPath();
     for (let X = Math.ceil(x0 / gs) * gs; X <= x1; X += gs) { if ((Math.abs(Math.round(X / gs)) % 5 === 0) !== major) continue; const a = w2s(X, y0), b = w2s(X, y1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
@@ -2034,7 +2210,7 @@ $('#bRotR').onclick = () => setRot((S.view.rot || 0) + Math.PI / 2);
 const locked = () => !S.calibs.some(c => c.on && imgById(c.img) && calLen(c) > 0);
 function anchor(X, Y) {
   const m = imageAt(X, Y); if (!m) return null;
-  const [u, v] = toI(m, X, Y), dispPx = gsdOf(m) / m.dsc;
+  const [u, v] = w2i(m, X, Y), dispPx = gsdOf(m) / m.dsc;
   return { i: m.id, u, v, sc: 0.5 * Math.max(dispPx, 1 / S.view.z) };
 }
 function reanchor(p, exclude) {
@@ -2047,7 +2223,8 @@ function reanchor(p, exclude) {
 function ptW(p) { const m = imgById(p.i); return m ? toW(m, p.u, p.v) : [0, 0]; }
 let PHOTO = null; // beim Export von Einzelfotos: Punkte so zeichnen, wie sie in diesem Foto erscheinen
 function ptD(p) {
-  if (!PHOTO || !S.hgrid || p.i === PHOTO.id) return ptW(p);
+  if (!PHOTO) return ptV(p);
+  if (!S.hgrid || p.i === PHOTO.id) return ptW(p);
   const G = ptG(p), H = camH(PHOTO, PHOTO.T), f = H > 0 ? 1 - ptH(p).h / H : 1, T = PHOTO.T;
   return [T.tx + (G[0] - T.tx) / f, T.ty + (G[1] - T.ty) / f];
 }
@@ -2120,7 +2297,7 @@ const hTxt = q => `${q.h >= 0 ? '+' : ''}${fmt(q.h, 2)} m${q.s ? ` ±${fmt(2 * q
 function startDraft(type) { S.draft = { id: 0, type, pts: [], color: MCOL[S.measures.length % MCOL.length], alpha: ALPHA0, name: '' }; }
 function commitDraft() {
   const d = S.draft; if (!d) return;
-  d.pts = d.pts.filter((p, i, a) => !i || Math.hypot(...[0, 1].map(k => (ptW(p)[k] - ptW(a[i - 1])[k]) * S.view.z)) > 3);
+  d.pts = d.pts.filter((p, i, a) => !i || Math.hypot(...[0, 1].map(k => (ptV(p)[k] - ptV(a[i - 1])[k]) * S.view.z)) > 3);
   const need = d.type === 'area' ? 3 : d.type === 'point' ? 1 : 2;
   if (d.pts.length >= need) {
     const names = { dist: 'Strecke', path: 'Polylinie', area: 'Fläche', point: 'Punkt' };
@@ -2149,7 +2326,7 @@ function updateHint() {
 // ---------- Karte: Zeiger, Zoom, Klicks
 const ptrs = new Map(); let drag = null, pinch = null;
 function hitVertex(x, y) {
-  for (const ms of [...S.measures].reverse()) for (let k = 0; k < ms.pts.length; k++) { const s = w2s(...ptW(ms.pts[k])); if (Math.hypot(s[0] - x, s[1] - y) < 10) return { ms, k }; }
+  for (const ms of [...S.measures].reverse()) for (let k = 0; k < ms.pts.length; k++) { const s = w2s(...ptV(ms.pts[k])); if (Math.hypot(s[0] - x, s[1] - y) < 10) return { ms, k }; }
   return null;
 }
 cvs.addEventListener('pointerdown', e => {
@@ -2189,7 +2366,7 @@ const endPtr = e => {
   if (drag && drag.cal && drag.moved && S.calLine) {
     const [a, b] = S.calLine, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], m = imageAt(...mid);
     S.calLine = null; draw();
-    if (m && Math.hypot(b[0] - a[0], b[1] - a[1]) * S.view.z > 8) openCal({ img: m.id, line: [toI(m, ...a), toI(m, ...b)] });
+    if (m && Math.hypot(b[0] - a[0], b[1] - a[1]) * S.view.z > 8) openCal({ img: m.id, line: [w2i(m, ...a), w2i(m, ...b)] });
   } else if (drag && !drag.moved && drag.btn === 0) mapClick(e.offsetX, e.offsetY);
   if (drag && drag.vert && drag.moved) { const ps = drag.vert.ms.pts, k = drag.vert.k; queueHeights([ps[k], ps[k - 1], ps[k + 1], drag.vert.ms.type === 'area' ? ps[(k + 1) % ps.length] : null, drag.vert.ms.type === 'area' ? ps[(k + ps.length - 1) % ps.length] : null], true); }
   drag = null; if (S.tool === 'pan') cvs.style.cursor = 'grab';
@@ -2207,7 +2384,7 @@ function mapClick(x, y) {
   if (!S.images.length) return;
   const [X, Y] = s2w(x, y);
   if (S.tool === 'pan') { const h = hitMeasure(x, y); S.sel = h ? h.id : null; refreshMeasures(); draw(); return; }
-  if (S.tool === 'calib') { const m = imageAt(X, Y); if (m && inPoly([X, Y], m.fp)) { const [u, v] = toI(m, X, Y); openCal({ img: m.id, u, v }); } return; }
+  if (S.tool === 'calib') { const m = imageAt(X, Y); if (m && inPoly([X, Y], fpD(m))) { const [u, v] = w2i(m, X, Y); openCal({ img: m.id, u, v }); } return; }
   if (!S.draft) return;
   if (nearStart(x, y)) { commitDraft(); draw(); return; }
   const a = anchor(X, Y); if (!a) return;
@@ -2218,11 +2395,11 @@ function mapClick(x, y) {
 // Fläche schließen: Klick auf den ersten Eckpunkt (ab drei Punkten)
 function nearStart(x, y) {
   const d = S.draft; if (!d || d.type !== 'area' || d.pts.length < 3) return false;
-  const s = w2s(...ptW(d.pts[0])); return Math.hypot(s[0] - x, s[1] - y) < 14;
+  const s = w2s(...ptV(d.pts[0])); return Math.hypot(s[0] - x, s[1] - y) < 14;
 }
 function hitMeasure(x, y) {
   for (const ms of [...S.measures].reverse()) {
-    const sp = ms.pts.map(p => w2s(...ptW(p)));
+    const sp = ms.pts.map(p => w2s(...ptV(p)));
     if (ms.type === 'area' && sp.length >= 3 && inPoly([x, y], sp)) return ms;
     for (let i = 0; i < sp.length; i++) {
       const a = sp[i], b = sp[(i + 1) % sp.length]; if (i === sp.length - 1 && ms.type !== 'area') { if (Math.hypot(a[0] - x, a[1] - y) < 10) return ms; continue; }
@@ -2294,7 +2471,7 @@ function refresh() {
       ['Gelände (aus Bildparallaxe)', S.hstat ? (S.hstat.range < 0.5 ? `<span class="good">eben (±${fmt(Math.max(S.hstat.range / 2, 0.05), 2)} m)</span>` : `<span class="warnc">${fmt(S.hstat.range, 1)} m Höhenunterschied</span>, korrigiert`) : (S.terrainBad ? '<span class="warnc">nicht sicher bestimmbar – eine zweite, seitlich versetzte Flugbahn wird empfohlen</span>' : S.pairs.length ? '<span class="warnc">nicht bestimmbar</span>' : '–')]
     ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   } else { $('#quality').innerHTML = ''; S.stats = null; }
-  $('#bNet').hidden = !S.images.length; $('#bHgt').hidden = !S.hstat; if (!S.hstat) S.showH = false; updateHLeg();
+  $('#bNet').hidden = !S.images.length; $('#bOrtho').hidden = !S.hgrid || !glInit('scr'); $('#bOrtho').setAttribute('aria-pressed', S.ortho !== false); $('#bHgt').hidden = !S.hstat; if (!S.hstat) S.showH = false; updateHLeg();
   const lk = locked();
   $('#lockNote').className = 'lock' + (lk ? '' : ' okk');
   $('#lockNote').textContent = lk ? 'Messen ist gesperrt, bis mindestens ein Maßstab registriert ist.' : 'Maßstab registriert. Werkzeuge links auf der Karte: Strecke (S), Polylinie (L), Fläche in m² (F), Punkt (P).';
@@ -2323,7 +2500,7 @@ $('#mList').addEventListener('click', e => {
   const t = e.target.closest('button'), li = e.target.closest('li');
   if (t && t.dataset.mdel) { S.measures = S.measures.filter(m => m.id !== +t.dataset.mdel); refresh(); draw(); return; }
   if (t && t.dataset.sw) { const ms = S.measures.find(m => m.id === +t.dataset.sw); if (ms) { ms.color = t.dataset.col; S.sel = ms.id; refreshMeasures(); draw(); } return; }
-  if (t && t.dataset.zoom) { const ms = S.measures.find(m => m.id === +t.dataset.zoom); const W = ms.pts.map(ptW); if (W.length === 1) { S.view.cx = W[0][0]; S.view.cy = W[0][1]; draw(); } else fitView(W); }
+  if (t && t.dataset.zoom) { const ms = S.measures.find(m => m.id === +t.dataset.zoom); const W = ms.pts.map(ptV); if (W.length === 1) { S.view.cx = W[0][0]; S.view.cy = W[0][1]; draw(); } else fitView(W); }
   if (li) { S.sel = +li.dataset.mid; document.querySelectorAll('#mList li').forEach(l => l.classList.toggle('sel', +l.dataset.mid === S.sel)); draw(); }
 });
 $('#mList').addEventListener('input', e => {
@@ -2338,6 +2515,7 @@ $('#bFit').onclick = () => fitView();
 $('#bSeam').onclick = () => { S.seams = !S.seams; $('#bSeam').setAttribute('aria-pressed', S.seams); draw(); };
 $('#bNames').onclick = () => { S.names = !S.names; $('#bNames').setAttribute('aria-pressed', S.names); draw(); };
 $('#bHgt').onclick = () => { S.showH = !S.showH; $('#bHgt').setAttribute('aria-pressed', S.showH); updateHLeg(); draw(); };
+$('#bOrtho').onclick = () => { S.ortho = S.ortho === false; $('#bOrtho').setAttribute('aria-pressed', S.ortho); try { localStorage.setItem('da-ortho', S.ortho ? '1' : '0'); } catch (e) { } toast(S.ortho ? 'Orthofoto: Bilder über das Höhenmodell entzerrt' : 'Unentzerrt: Bilder nur gedreht und skaliert (passen nur in einer Höhe zusammen)'); draw(); };
 $('#bNet').onclick = () => { S.showNet = !S.showNet; $('#bNet').setAttribute('aria-pressed', S.showNet); try { localStorage.setItem('da-net', S.showNet ? '1' : '0'); } catch (e) { } draw(); };
 $('#bOut').onclick = () => { S.outlines = !S.outlines; $('#bOut').setAttribute('aria-pressed', S.outlines); draw(); };
 $('#files').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
@@ -2591,7 +2769,7 @@ async function makePlan(hi, title, onProg) {
     ctx.fillStyle = '#14181c'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.font = `700 ${24 * k}px "Barlow Semi Condensed",sans-serif`; ctx.fillText(title || 'Drohnen-Aufmaß', pad, H + 18 * k);
     ctx.font = `400 ${14 * k}px Barlow,sans-serif`; ctx.fillStyle = '#5a636b';
-    ctx.fillText(`${today()} · ${S.images.length} Luftbilder · ${q.on} Maßstab${q.on === 1 ? '' : 'funde'} (±${fmt(q.rel * 200, 2)} %) · Verknüpfung RMS ${Number.isFinite(q.rms) ? fmt(q.rms * 100, 1) + ' cm' : '–'}${q.nb > 1 ? ` · ${q.nb} Bildblöcke` : ''}${ll ? ` · Mitte ${fmt(ll[0], 6)}° N, ${fmt(ll[1], 6)}° O` : ''} · Bodenpixel ${fmt(p * 100, 1)} cm`, pad, H + 50 * k);
+    ctx.fillText(`${today()} · ${S.images.length} Luftbilder · ${q.on} Maßstab${q.on === 1 ? '' : 'funde'} (±${fmt(q.rel * 200, 2)} %) · Verknüpfung RMS ${Number.isFinite(q.rms) ? fmt(q.rms * 100, 1) + ' cm' : '–'}${q.nb > 1 ? ` · ${q.nb} Bildblöcke` : ''}${ll ? ` · Mitte ${fmt(ll[0], 6)}° N, ${fmt(ll[1], 6)}° O` : ''} · Bodenpixel ${fmt(p * 100, 1)} cm${orthoOn() ? ' · Orthofoto (über Höhenmodell entzerrt)' : ''}`, pad, H + 50 * k);
     drawScaleArrow(W - pad - 300 * k, H + 34 * k, k, p, 220 * k, rot);
     if (S.netInfo) { const ni = S.netInfo; ctx.font = `400 ${12 * k}px Barlow,sans-serif`; ctx.fillStyle = '#5a636b'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(`Netz ${fmt(ni.gs, ni.gs < 1 ? 1 : 0)} m${ni.ci ? ` · Höhenlinien alle ${fmt(ni.ci, ni.ci < 1 ? 2 : 0)} m (farbig: tief blau → hoch rot)` : ''}`, W - pad, H + 66 * k); }
     // Tabelle
@@ -3019,11 +3197,12 @@ $('#pmList').addEventListener('click', e => { const b = e.target.closest('button
 $('#pName').addEventListener('change', () => { try { localStorage.setItem('da-title', $('#pName').value); } catch (e) { } });
 
 // ---------- Start
+try { if (localStorage.getItem('da-ortho') === '0') S.ortho = false; } catch (e) { }
 try { if (localStorage.getItem('da-net') === '0') { S.showNet = false; $('#bNet').setAttribute('aria-pressed', 'false'); } } catch (e) { }
 try { const l = localStorage.getItem('da-len'); if (l) $('#barLen').value = l; const c = localStorage.getItem('da-col'); if (c) { $('#barColor').value = c; $('#barCustom').hidden = c !== 'custom'; } } catch (e) { }
 new ResizeObserver(resize).observe($('#stage'));
 resize(); setTool('pan'); refresh();
-window.__DA = S; window.__DAdbg = { makePlan, render, stereoHeight, pointHeight, gsdOf, ptDir, heightsIdle: () => !hBusy && !hq.length, queueHeights, toW, w2s, cal: () => CAL, cwh: () => [CW, CH], openCal, info, viewAt, draw, setRot, fitView, calFit, calDraw, projectJson, csv, geojson, resolveOnly, makeHGrid, pruneBlunders, pairResiduals, checkAutoBars, components2, terrainSolve: () => terrainSolve(), calGeom, camH, terrainModel, tieHeights, smoothHeights, scanImage, scanBars, detectBar, solve, applyT, async ground(id, u, v, dir) { const m = imgById(id), r = await pointHeight(m, u, v, dir), p = { i: id, u, v, h: r ? r.h : undefined, hs: r ? r.s : undefined }; return { P: ptG(p), h: r ? r.h : ptH(p).h, s: r ? r.s : NaN, n: r ? r.n : 0 }; } };
+window.__DA = S; window.__DAdbg = { makePlan, render, orthoOn, glok: () => !!glInit("scr"), i2g, g2i, dsmAt, stereoHeight, pointHeight, gsdOf, ptDir, heightsIdle: () => !hBusy && !hq.length, queueHeights, toW, w2s, cal: () => CAL, cwh: () => [CW, CH], openCal, info, viewAt, draw, setRot, fitView, calFit, calDraw, projectJson, csv, geojson, resolveOnly, makeHGrid, pruneBlunders, pairResiduals, checkAutoBars, components2, terrainSolve: () => terrainSolve(), calGeom, camH, terrainModel, tieHeights, smoothHeights, scanImage, scanBars, detectBar, solve, applyT, async ground(id, u, v, dir) { const m = imgById(id), r = await pointHeight(m, u, v, dir), p = { i: id, u, v, h: r ? r.h : undefined, hs: r ? r.s : undefined }; return { P: ptG(p), h: r ? r.h : ptH(p).h, s: r ? r.s : NaN, n: r ? r.n : 0 }; } };
 }
 </script>
 </body>
