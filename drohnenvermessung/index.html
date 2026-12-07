@@ -1483,29 +1483,28 @@ async function stereoHeight(A, u, v) {
 // dicht daneben suchen (Ring ≈ 20 cm) und den Median nehmen – besser als das grobe Höhenmodell
 // An Kanten (Dachrand, Modulrand) erfasst das Suchfenster (ca. 0,9 m) zwei Flächen in verschiedener Höhe; die
 // Stereo-Höhe springt dann auf die falsche Fläche oder mischt beide. Messpunkte liegen meist am Rand des gemessenen
-// Objekts. Daher die Höhe quer über den Punkt prüfen (0,25 m nach außen und nach innen, Richtung = Innenseite der
-// Messung): ist sie dort gleichmäßig oder passt sie nach innen, gilt die Höhe am Punkt. Sonst liegt der Punkt auf
-// einer Kante: dann gilt die Höhe der angrenzenden Fläche zur Innenseite hin, gemessen mit einem Fenster ganz auf
-// dieser Fläche (0,5–0,7 m nach innen, höchstens bis knapp vor die Mitte der Messung).
+// Objekts (Richtung = Innenseite der Messung). Daher die angrenzende Fläche mit Fenstern ganz auf ihr messen
+// (0,5 / 0,75 / 1,0 m nach innen, höchstens bis knapp vor die Mitte der Messung) und als Gerade auf den Punkt
+// fortsetzen (geneigte Dachflächen). Passt die Höhe am Punkt dazu, gilt sie; sonst die fortgesetzte Flächenhöhe.
 async function pointHeight(m, u, v, dir) {
   const r0 = await stereoHeight(m, u, v);
   if (dir && !window.__DAnoDir) {
-    const g = Math.max(1e-4, gsdOf(m)), L = dir.len || 1e9, smp = async ts => { const o = []; for (const t of ts) { const r = await stereoHeight(m, u + dir[0] * t / g, v + dir[1] * t / g); if (r) o.push(r); } return o; };
-    const mid = rs => { if (!rs.length) return null; const hs = rs.map(r => r.h).sort((x, y) => x - y), h = hs.length % 2 ? hs[hs.length >> 1] : (hs[hs.length / 2 - 1] + hs[hs.length / 2]) / 2; return { h, s: Math.max(median(rs.map(r => r.s)) / Math.sqrt(rs.length), median(hs.map(x => Math.abs(x - h))) * 1.48) }; };
-    const tol = (x, y) => Math.max(0.15, 2.5 * Math.hypot(x.s, y.s));
-    // unmittelbar innen (0,12 und 0,25 m): passt die Höhe am Punkt dazu, gilt sie
-    const near = mid(await smp([0.12, 0.25].map(t => Math.min(t, 0.2 * L))));
-    if (r0 && near && Math.abs(r0.h - near.h) <= tol(r0, near)) return r0;
-    if (r0 && !near) return r0;
-    // sonst: angrenzende Fläche mit Fenster ganz innen (0,5–0,8 m, höchstens bis knapp vor die Mitte der Messung)
-    const ts = [...new Set([0.5, 0.65, 0.8].map(t => +Math.min(t, 0.45 * L).toFixed(3)))].filter(t => t >= 0.3);
-    const far = mid(await smp(ts));
-    if (far) {
-      if (r0 && Math.abs(r0.h - far.h) <= tol(r0, far)) return r0;
-      // Unsicherheit: auf geneigter Fläche weicht die Höhe 0,5 m weiter innen etwas ab
-      return { h: far.h, s: Math.max(far.s, 0.1), n: r0 ? r0.n : 0, edge: true };
+    const g = Math.max(1e-4, gsdOf(m)), L = dir.len || 1e9;
+    const ts = [...new Set([0.5, 0.75, 1].map(t => +Math.min(t, 0.45 * L).toFixed(3)))].filter(t => t >= 0.3), rs = [];
+    for (const t of ts) { const r = await stereoHeight(m, u + dir[0] * t / g, v + dir[1] * t / g); if (r) rs.push({ t, h: r.h, s: r.s }); }
+    let f = null;
+    if (rs.length >= 3) {
+      const n = rs.length, mt = rs.reduce((a, r) => a + r.t, 0) / n, mh = rs.reduce((a, r) => a + r.h, 0) / n, stt = rs.reduce((a, r) => a + (r.t - mt) ** 2, 0);
+      const b = rs.reduce((a, r) => a + (r.t - mt) * (r.h - mh), 0) / stt, a0 = mh - b * mt, res = Math.sqrt(rs.reduce((a, r) => a + (r.h - a0 - b * r.t) ** 2, 0) / n);
+      // gleichmäßige Fläche (auch geneigt bis ca. 50°): Gerade auf den Punkt fortsetzen; Stufe dazwischen: nächste Stelle
+      if (res <= 0.08 && Math.abs(b) <= 1.2) f = { h: a0, s: Math.max(0.08, Math.hypot(median(rs.map(r => r.s)), res) * Math.sqrt(1 / n + mt * mt / stt)) };
     }
-    if (!r0 && near) return { h: near.h, s: Math.max(near.s, 0.1), n: 0, edge: true };
+    if (!f && rs.length >= 2 && Math.abs(rs[0].h - rs[1].h) <= Math.max(0.15, 2.5 * Math.hypot(rs[0].s, rs[1].s))) f = { h: (rs[0].h + rs[1].h) / 2, s: Math.max(0.1, Math.abs(rs[0].h - rs[1].h) / 2) };
+    if (!f && rs.length) f = { h: rs[0].h, s: Math.max(0.12, rs[0].s) };
+    if (f) {
+      if (r0 && Math.abs(r0.h - f.h) <= Math.max(0.15, 2.5 * Math.hypot(r0.s, f.s))) return r0;
+      return { h: f.h, s: Math.max(f.s, 0.1), n: r0 ? r0.n : 0, edge: true };
+    }
   }
   const r = r0; if (r) return r;
   const rp = 0.2 / Math.max(1e-4, gsdOf(m)), hs = [];
