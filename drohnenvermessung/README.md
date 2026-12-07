@@ -36,7 +36,7 @@ Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im
 
 ## Niedrige Flughöhe und hohe Gebäude
 
-- Getestet mit 37 Original-Fotos einer DJI Mini 5 Pro (4096 × 3072 px, 20 m Flughöhe, Dächer bis ca. 7 m hoch) und sechs PV-Modulkanten (1,134 m) als Maßstab auf Schuppen- und Hausdach: Prüfkanten (1,134 m und 1,762 m) weichen überwiegend um 0–1,5 % ab (0–2,6 cm).
+- Getestet mit 37 Original-Fotos einer DJI Mini 5 Pro (4096 × 3072 px, 20 m Flughöhe, Dächer bis ca. 7 m hoch) und sechs PV-Modulkanten (1,134 m) als Maßstab auf Schuppen- und Hausdach: Prüfkanten (1,134 m und 1,762 m): 7 von 8 weichen um 0,5–2 % ab (höchstens 3,4 cm), eine an der Dachkante um rund 11 %.
 - Bei so geringer Flughöhe sind Dächer im Verhältnis sehr hoch (ein 7-m-Dach ist der Kamera ein Drittel näher als der Boden). Maßstäbe und Messungen auf verschiedenen Höhen werden über die Stereo-Höhen umgerechnet; einzelne Punkte an Dachkanten können dabei um einige Dezimeter danebenliegen (dann weicht eine kurze Strecke um bis zu ~10 % ab). Messpunkte daher möglichst nicht direkt auf die Dachkante setzen, sondern auf gut strukturierte Flächen daneben, und kurze Strecken in einem zweiten Foto gegenprüfen.
 - Mehr Flughöhe (30–50 m) verringert diesen Effekt deutlich.
 
