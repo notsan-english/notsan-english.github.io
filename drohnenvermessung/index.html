@@ -2061,10 +2061,10 @@ function info(ms) {
   const pts = ms.pts.filter(Boolean); if (!pts.length) return null;
   const W = pts.map(ptG), noBar = pts.some(p => !blockHasBar(p.i)), Hs = pts.map(ptH), hOn = !!S.hgrid;
   const rel = noBar ? Math.max(scaleRel(), locked() ? 0.05 : 0.02) : scaleRel();
-  const note = noBar ? ' · Bildblock ohne eigenen Maßstab: Maßstab über Flughöhe übertragen' : '';
+  const note = (noBar ? ' · Bildblock ohne eigenen Maßstab: Maßstab über Flughöhe übertragen' : '') + (hOn && pts.some(p => p.edge && Number.isFinite(p.h)) ? ' · Kante: Höhe aus der angrenzenden Fläche' : '');
   if (ms.type === 'point') {
     const ll = w2ll(...W[0]);
-    return { main: ll ? `${fmt(ll[0], 7)}°, ${fmt(ll[1], 7)}°` : `x ${fmt(W[0][0], 2)} / y ${fmt(-W[0][1], 2)} m`, det: `lokal: ${fmt(W[0][0], 2)} m O, ${fmt(-W[0][1], 2)} m N${hOn ? ` · Höhe ${hTxt({ ...Hs[0], h: Hs[0].h - hOff() })}` : ''}${ll ? ` · GPS-Lage ±${fmt(SIG_GPS * 2, 0)} m` : ' · ohne GPS: lokale Koordinaten, nicht eingenordet'}`, sig: NaN, h: Hs[0].h };
+    return { main: ll ? `${fmt(ll[0], 7)}°, ${fmt(ll[1], 7)}°` : `x ${fmt(W[0][0], 2)} / y ${fmt(-W[0][1], 2)} m`, det: `lokal: ${fmt(W[0][0], 2)} m O, ${fmt(-W[0][1], 2)} m N${hOn ? ` · Höhe ${hTxt({ ...Hs[0], h: Hs[0].h - hOff() })}${pts[0].edge && Number.isFinite(pts[0].h) ? ' (Kante: Höhe aus der angrenzenden Fläche)' : ''}` : ''}${ll ? ` · GPS-Lage ±${fmt(SIG_GPS * 2, 0)} m` : ' · ohne GPS: lokale Koordinaten, nicht eingenordet'}`, sig: NaN, h: Hs[0].h };
   }
   const closed = ms.type === 'area' && pts.length >= 3;
   const segs = []; let len = 0, sm2 = 0, sc2 = 0;
