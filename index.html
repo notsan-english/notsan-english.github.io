@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Medical English Trainer</title>
+<meta name="copyright" content="Inhalte: © Ute Finzel">
 <meta name="description" content="Medical English für Notfallsanitäter: Lernen, Wiederholen, Tests und Lernzeit.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -200,6 +201,7 @@ input:focus,textarea:focus,select:focus{outline:none;box-shadow:inset 0 0 0 1px 
 .cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}.ck{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}.ck input{width:18px;height:18px;margin-top:3px;accent-color:var(--red);flex:none}
 .move{margin-top:22px}.move summary{cursor:pointer;font:600 17px/1.3 var(--disp);letter-spacing:-.015em}.move[open] summary{margin-bottom:14px}.move input[type=file]{max-width:100%}
 .res{font:600 clamp(64px,12vw,104px)/.9 var(--disp);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.copy{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);max-width:760px}
 footer{padding-block:8px 72px;font-size:12.5px;color:var(--mute)}
 #view a{text-decoration:none}
 /* Hover nur mit echter Maus, nicht beim Antippen */
@@ -253,7 +255,7 @@ metApplyTheme();
   </nav>
 </div></header>
 <main class="wrap"><div class="inner" id="view"></div></main>
-<footer class="wrap"><div class="inner" id="foot">Fortschritt wird gespeichert …</div></footer>
+<footer class="wrap"><div class="inner"><div id="foot">Fortschritt wird gespeichert …</div><p class=copy id=copy>© Ute Finzel · Die Themen und Inhalte dieser Website (Texte, Vokabeln, Übungen und Aufgaben) stammen aus den Unterrichtsmaterialien von Frau Ute Finzel. Das Urheberrecht daran liegt bei ihr. Alle Rechte vorbehalten.</p></div></footer>
 
 <script>
 {
@@ -922,7 +924,8 @@ function vTopic(id){
   <div class=grid2 style="margin-top:18px;grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
    <div class=notes>${t.notes.map(([h,l])=>`<section><h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></section>`).join("")}</div>
    <div><h3>Vokabeln (${v.length})</h3><input type=search id=vs placeholder="Vokabel suchen"><div class=scroll style="margin-top:8px"><table id=vt><thead><tr><th>English</th><th>Deutsch</th></tr></thead><tbody>${v.map(([e,d])=>`<tr><td><b>${esc(e)}</b></td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div></div>
-  </div>`);
+  </div>
+  <p class="muted small" style="margin-top:28px">Inhalt dieses Themas: © Ute Finzel. Das Urheberrecht an den Themen und Inhalten liegt bei Frau Ute Finzel.</p>`);
   $("#vs").oninput=e=>{const q=norm(e.target.value);document.querySelectorAll("#vt tbody tr").forEach(r=>r.hidden=q&&!norm(r.textContent).includes(q))};
 }
 function vWiederholen(){
