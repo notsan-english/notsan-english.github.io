@@ -1,0 +1,35 @@
+# Suchmaschinen sollen die Seite nicht anzeigen: das regelt das robots-Meta-Tag (noindex) in jeder Seite.
+# Suchmaschinen dürfen die Seite daher abrufen, damit sie dieses noindex sehen.
+# KI-Crawler, die Inhalte zum Training sammeln, sind komplett ausgesperrt (Inhalte © Ute Finzel).
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ChatGPT-User
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: *
+Allow: /
