@@ -147,12 +147,17 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--red);bac
 .exrow summary::after{content:"›";margin-left:auto;color:var(--mute);font-size:20px;line-height:1;transition:transform .2s}.exrow[open] summary::after{transform:rotate(90deg)}
 .exd{min-width:190px}.exp{color:var(--mute)}.expc{min-width:48px}.exbody{padding:0 18px 16px}.exbody h4{margin:14px 0 6px;font-size:15px}.exbody .fb{margin-top:8px}
 .exsec{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px}.exsec div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}.exsec b{white-space:nowrap}
+#rsov{position:fixed;inset:0;z-index:60;background:rgb(0 0 0/.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;padding:16px;overflow-y:auto;overscroll-behavior:contain}#rsov .panel{background:var(--bg);width:min(520px,100%);border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);margin:auto}
+.rsstep{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.rsstep>b{display:block;margin-bottom:4px}.rsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.btn.rsgo{background:var(--red)}.btn.rsgo:disabled{opacity:.35}
+#rsin{text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.rsbtn{position:fixed;z-index:30;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);font:500 13px/1 var(--font);padding:9px 14px;border:0;border-radius:999px;cursor:pointer;color:var(--mute);background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);box-shadow:0 1px 3px rgba(0,0,0,.08),0 0 0 1px var(--line)}.rsbtn[hidden]{display:none}
+@media(hover:hover){.rsbtn:hover{color:var(--red)}}
 #lvlov{position:fixed;inset:0;z-index:50;background:rgb(0 0 0/.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:center;padding:16px}#lvlov .panel{background:var(--bg);width:min(460px,100%);border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}.lvlbtn{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin-bottom:10px;padding:14px 16px;border-radius:14px;border:2px solid transparent;background:var(--fill);color:var(--ink);font:400 15px/1.35 var(--font);cursor:pointer;transition:background .15s,border-color .15s}@media(hover:hover){.lvlbtn:hover{background:var(--fill2)}}.lvlbtn:focus-visible{border-color:var(--red)}.lvlbtn b{font-size:17px;font-weight:600}
 .panel.exam{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.extime{font:600 18px/1 var(--font);font-variant-numeric:tabular-nums;padding:8px 14px;border-radius:999px;background:var(--fill)}.extime.low{color:var(--red);background:var(--redbg)}
 .cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}.ck{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}.ck input{width:20px;height:20px;margin-top:2px;accent-color:var(--red);flex:none}
 .move{margin-top:22px}.move summary{cursor:pointer;font:600 19px/1.25 var(--disp);letter-spacing:-.015em}.move[open] summary{margin-bottom:14px}.move input[type=file]{max-width:100%}
 .res{font:700 clamp(64px,12vw,110px)/.9 var(--disp);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-footer{padding-block:8px 36px;font-size:13px;color:var(--mute)}
+footer{padding-block:8px 72px;font-size:13px;color:var(--mute)}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)!important}}
 #view a{text-decoration:none}@media(hover:hover){#view a:hover{text-decoration:underline;text-underline-offset:3px}}
 @media(max-width:600px){header{padding-top:calc(env(safe-area-inset-top,0px) + 58px)}.sub{font-size:15px}.who{font-size:14px;gap:6px 10px}.wbtn{padding:8px 12px;font-size:13px}nav{margin-top:16px}nav{display:flex;width:100%}nav a{flex:1 1 auto;padding:9px 8px;font-size:14px}.panel{padding:18px;border-radius:18px}h2{font-size:26px}td,th{padding:6px 5px;font-size:14px}}
@@ -174,7 +179,7 @@ metApplyTheme();
       <h1>Medical English Trainer</h1>
       <p class="sub">Schwerpunkt <span id=nowl>Lesson VI</span> (dieses Jahr) · Lesson I–V zum Wiederholen und Nachschlagen</p>
     </div>
-    <button class=savest id=savest data-act=savenow hidden></button><div class=hright><div class=who id=who></div><button class=wbtn id=themebtn data-act=theme>☾ Nacht</button></div>
+    <button class=savest id=savest data-act=savenow hidden></button><button class=rsbtn id=rsbtn data-act=rsopen hidden>↺ Zurücksetzen</button><div class=hright><div class=who id=who></div><button class=wbtn id=themebtn data-act=theme>☾ Nacht</button></div>
   </div>
   <nav id="nav">
     <a href="#start">Start</a><a href="#lernen">Lernen</a><a href="#wiederholen">Wiederholen</a><a href="#test">Test</a><a href="#klasse">Klasse</a>
@@ -460,7 +465,7 @@ const isNow=it=>T(it.t).year==="now";
    SB_URL und SB_KEY eintragen (Project URL und anon/publishable key aus Supabase).
    Leer = alles bleibt nur in diesem Browser. */
 const SB_URL="https://qkmxwjvjttmewvbjcbaj.supabase.co",SB_KEY="sb_publishable_ilXju5fgtWDR5YqM3BhUkA_os85OKf_";
-function makeSummary(d){const t=d.time&&typeof d.time==="object"?d.time:{},src=t.days&&typeof t.days==="object"?t.days:{},days={};
+function makeSummary(d){const t=timeOf(d),src=t.days,days={};
   for(let i=0;i<8;i++){const k=dayKey(Date.now()-i*DAY);if(src[k])days[k]=num(src[k])}
   const its=d.items&&typeof d.items==="object"?d.items:{},nowIt=ITEMS.filter(isNow);let s=0;nowIt.forEach(i=>{const r=its[i.id];if(r&&typeof r==="object")s+=Math.min(num(r.b),4)/4});
   const tests=Array.isArray(d.tests)?d.tests:[];
@@ -507,7 +512,26 @@ function mergeProgress(...xs){xs=xs.filter(x=>x&&typeof x==="object"&&!x.deleted
     (Array.isArray(x.tests)?x.tests:[]).forEach(t=>{if(!t||typeof t!=="object")return;const id=[num(t.d),t.title,t.ok,t.tot].join("|");if(!seen.has(id)){seen.add(id);out.tests.push(t)}});
     out.time=mergeTime(out.time,x.time);out.updated=Math.max(out.updated,num(x.updated))});
   const lg=mergeLogin(...xs.map(x=>x.login));if(lg)out.login=lg;
-  out.tests.sort((a,b)=>num(b.d)-num(a.d));out.tests=out.tests.slice(0,60);return out}
+  const rs=new Map();xs.forEach(x=>(Array.isArray(x.resets)?x.resets:[]).forEach(r=>{if(r&&typeof r==="object"&&r.a&&num(r.at))rs.set(r.a+"|"+num(r.at),r)}));
+  if(rs.size)out.resets=[...rs.values()].sort((a,b)=>num(a.at)-num(b.at)).slice(-50);
+  out.tests.sort((a,b)=>num(b.d)-num(a.d));out.tests=out.tests.slice(0,60);applyResets(out);return out}
+/* ---------- Zurücksetzen ----------
+   Jede Löschung wird als Eintrag in resets gespeichert ({a: Bereich, f/z: Zeitraum, at: Zeitpunkt, td: Lernzeit je Tag beim Löschen}).
+   So bleibt sie wirksam, auch wenn ein anderes Gerät oder die Datenbank noch den alten Stand hat. */
+const isExamTest=t=>!!(t&&(t.ev||/^Kurzarbeit/.test(String(t.title))));
+/* Zeitpunkt der letzten Übung einer Aufgabe; ältere Einträge ohne Zeitstempel werden aus der fälligen Wiederholung geschätzt. */
+const itemT=r=>num(r.t)||(r.last===0?num(r.due)-6e5:num(r.due)-IV[Math.min(Math.max(num(r.b),0),6)]*DAY);
+const rsHas=(r,a)=>r.a==="all"||r.a===a;
+function applyResets(x){const rs=Array.isArray(x.resets)?x.resets:[];if(!rs.length)return x;
+  rs.forEach(r=>{const f=num(r.f),z=num(r.z);
+    if(rsHas(r,"learn")&&x.items)Object.keys(x.items).forEach(k=>{const it=x.items[k];if(it&&typeof it==="object"){const t=itemT(it);if(t>=f&&t<=z)delete x.items[k]}});
+    if((rsHas(r,"exam")||rsHas(r,"test"))&&Array.isArray(x.tests))x.tests=x.tests.filter(t=>{if(!t)return false;const d=num(t.d);if(d<f||d>z)return true;return isExamTest(t)?!rsHas(r,"exam"):!rsHas(r,"test")})});
+  return x}
+/* Lernzeit ohne die zurückgesetzten Minuten (die Rohwerte bleiben, damit der Abgleich zwischen Geräten stimmt). */
+function timeOf(x){const t=x&&x.time&&typeof x.time==="object"?x.time:{},raw=t.days&&typeof t.days==="object"?t.days:{},off={};
+  (Array.isArray(x&&x.resets)?x.resets:[]).forEach(r=>{if(r&&r.td&&typeof r.td==="object")Object.keys(r.td).forEach(k=>{off[k]=Math.max(off[k]||0,num(r.td[k]))})});
+  const days={};Object.keys(raw).forEach(k=>{const v=num(raw[k])-(off[k]||0);if(v>0)days[k]=v});
+  return {total:Math.max(0,num(t.total)-Object.keys(off).reduce((a,k)=>a+off[k],0)),days}}
 /* Login-Zeiten: cur = Beginn des aktuellen Besuchs, prev = Beginn des vorherigen (geräteübergreifend zusammengeführt). */
 function mergeLogin(...a){const v=[...new Set(a.flatMap(l=>l&&typeof l==="object"?[num(l.cur),num(l.prev)]:[]).filter(Boolean))].sort((x,y)=>y-x);return v.length?{cur:v[0],prev:v[1]||0}:null}
 /* Ein neuer Besuch zählt erst nach 30 Minuten ohne Aktivität. Nur lokal setzen, es wird beim nächsten Abgleich mit hochgeladen. */
@@ -516,8 +540,9 @@ function markLogin(){if(!me)return;const l=P.login&&typeof P.login==="object"?P.
 function fmtLogin(t){if(!t)return "Erster Login";const d=new Date(t),hm=d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),k=dayKey(t);
   return "Letzter Login: "+(k===dayKey(Date.now())?"heute":k===dayKey(Date.now()-DAY)?"gestern":d.toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"}))+", "+hm}
 function sig(x){x=x||{};const its=x.items&&typeof x.items==="object"?x.items:{},t=x.time&&typeof x.time==="object"?x.time:{},d=t.days&&typeof t.days==="object"?t.days:{};
-  return JSON.stringify([Object.keys(its).sort().map(k=>{const r=its[k]||{};return [k,num(r.b),num(r.r),num(r.w),num(r.due),r.last]}),(Array.isArray(x.tests)?x.tests:[]).map(t=>num(t&&t.d)),num(t.total),Object.keys(d).sort().map(k=>[k,num(d[k])]),num(x.login&&x.login.cur),num(x.login&&x.login.prev)])}
+  return JSON.stringify([Object.keys(its).sort().map(k=>{const r=its[k]||{};return [k,num(r.b),num(r.r),num(r.w),num(r.due),r.last]}),(Array.isArray(x.tests)?x.tests:[]).map(t=>num(t&&t.d)),num(t.total),Object.keys(d).sort().map(k=>[k,num(d[k])]),(Array.isArray(x.resets)?x.resets:[]).map(r=>num(r&&r.at)),num(x.login&&x.login.cur),num(x.login&&x.login.prev)])}
 const blankP=()=>({v:1,items:{},tests:[],updated:0});
+const extraData=m=>({...(m&&m.login?{login:m.login}:{}),...(m&&Array.isArray(m.resets)&&m.resets.length?{resets:m.resets}:{})});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const keyOf=n=>String(n).toLowerCase().replace(/ß/g,"ss").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
 const localProfiles=()=>ls.get("met-profiles")||[];
@@ -554,14 +579,14 @@ async function pushDb(){
   try{const h=await db.doc("profiles/"+k).head();
     if(h&&!h.deleted&&h.updated!==seenRemote&&h.updated!==P.updated){const s=await db.doc("profiles/"+k).get();
       if(me&&me.key===k&&s.exists){Object.assign(P,mergeProgress(P,s.data()));P.updated=Math.max(Date.now(),h.updated+1);ls.set("met-p-"+k,P)}}
-    if(me&&me.key===k){await db.doc("profiles/"+k).set({name:me.name,items:P.items,tests:P.tests,time:P.time||{total:0,days:{}},...(P.login?{login:P.login}:{}),updated:P.updated});seenRemote=P.updated;dbWritable=true;dbOK=true;saveOk=true}}
+    if(me&&me.key===k){await db.doc("profiles/"+k).set({name:me.name,items:P.items,tests:P.tests,time:P.time||{total:0,days:{}},...extraData(P),updated:P.updated});seenRemote=P.updated;dbWritable=true;dbOK=true;saveOk=true}}
   catch(e){dbOK=false;saveOk=false;if(e&&e.code==="invalid_argument"&&dbWritable!==true)dbWritable=false}
   writing=false;foot();if(dirty){dirty=false;pushDb()}}
 function save(){if(!me)return;P.updated=Date.now();ls.set("met-p-"+me.key,P);clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,1500);drawSave()}
 /* Speicher-Anzeige oben rechts: zeigt, ob alles online gespeichert ist. Antippen speichert sofort. */
 /* Zeigt nur das Ergebnis des letzten Speicherns: grün = online gespeichert, rot = fehlgeschlagen. */
 let saveOk=null;
-function drawSave(){const b=$("#savest");if(!b)return;const st=!me?null:!db?false:saveOk;if(st===null){b.hidden=true;return}b.hidden=false;
+function drawSave(){drawRsBtn();const b=$("#savest");if(!b)return;const st=!me?null:!db?false:saveOk;if(st===null){b.hidden=true;return}b.hidden=false;
   b.className="savest "+(st?"ok":"bad");
   b.innerHTML=st?'<span class=si aria-hidden=true>✓</span>Gespeichert':'<span class=si aria-hidden=true>!</span>Nicht gespeichert';
   b.title=st?"Dein Fortschritt ist online gespeichert und auf jedem Gerät abrufbar.":"Online speichern hat nicht geklappt. Dein Fortschritt ist vorerst in diesem Browser gesichert und wird hochgeladen, sobald es wieder geht. Antippen, um es jetzt erneut zu versuchen."}
@@ -590,7 +615,7 @@ async function mergeLocal(){let n=0;for(const p of localProfiles()){
   if(me&&p.key===me.key)continue;const l=ls.get("met-p-"+p.key);if(!l||!l.updated)continue;const r=classDocs.get(p.key);
   if(r&&num(r.updated)>=l.updated)continue;
   try{const s=await db.doc("profiles/"+p.key).get(),full=s.exists&&!s.data().deleted?s.data():null,m=mergeProgress(l,full);m.updated=Math.max(l.updated,num(full&&full.updated));
-    await db.doc("profiles/"+p.key).set({name:full&&full.name||p.name,items:m.items,tests:m.tests,time:m.time,updated:m.updated});ls.set("met-p-"+p.key,m);n++}catch(e){}}
+    await db.doc("profiles/"+p.key).set({name:full&&full.name||p.name,items:m.items,tests:m.tests,time:m.time,...extraData(m),updated:m.updated});ls.set("met-p-"+p.key,m);n++}catch(e){}}
   return n}
 /* Ein Konto, das woanders gelöscht wurde, verschwindet auch hier – aber nur, wenn hier seitdem nicht weitergelernt wurde. */
 function dropDeletedLocal(){if(!classDocs)return;let ch=false;
@@ -605,7 +630,7 @@ function allProfiles(){const m=new Map();
     m.set(k,{key:k,name:e?e.name:nm,local:!!e,online:true,data:e&&e.data&&(e.data.updated||0)>num(d.updated)?e.data:d})});
   if(me&&m.has(me.key))m.get(me.key).data=P;
   return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name,"de"))}
-function pstats(d){const t=d&&d.time&&typeof d.time==="object"?d.time:{},days=t.days&&typeof t.days==="object"?t.days:{};
+function pstats(d){const t=timeOf(d),days=t.days;
   let week=0;for(let i=0;i<7;i++)week+=num(days[dayKey(Date.now()-i*DAY)]);
   const its=d&&d.items&&typeof d.items==="object"?d.items:{},nowIt=ITEMS.filter(isNow);let s=0;nowIt.forEach(i=>{const r=its[i.id];if(r&&typeof r==="object")s+=Math.min(num(r.b),4)/4});
   const tests=Array.isArray(d&&d.tests)?d.tests:[],lt=tests[0];
@@ -638,9 +663,9 @@ function moveBox(){return `<details class="panel move"><summary>Umzug &amp; Sich
   <p class=small>Lädt alle Konten mit allen Fortschritten als Datei herunter. Die Datei kann oben wieder übernommen werden.</p>
   <button class="btn alt" data-act=backup>Sicherung herunterladen</button></details>`}
 function exportList(full){const m=new Map();
-  (full||[]).forEach(x=>{if(x&&x.key)m.set(x.key,{key:x.key,name:x.name||x.key,items:x.items||{},tests:x.tests||[],time:x.time||{total:0,days:{}},updated:num(x.updated)})});
+  (full||[]).forEach(x=>{if(x&&x.key)m.set(x.key,{key:x.key,name:x.name||x.key,items:x.items||{},tests:x.tests||[],time:x.time||{total:0,days:{}},...extraData(x),updated:num(x.updated)})});
   localProfiles().forEach(p=>{const l=me&&me.key===p.key?P:ls.get("met-p-"+p.key);if(!l)return;const e=m.get(p.key),g=mergeProgress(l,e);
-    m.set(p.key,{key:p.key,name:e?e.name:p.name,items:g.items,tests:g.tests,time:g.time,updated:g.updated})});
+    m.set(p.key,{key:p.key,name:e?e.name:p.name,items:g.items,tests:g.tests,time:g.time,...extraData(g),updated:g.updated})});
   return {format:"medical-english-trainer",v:1,exported:Date.now(),profiles:[...m.values()]}}
 async function doBackup(){const msg=$("#impmsg");let full=[];
   if(db){try{full=await db.collection("profiles").getFull()}catch(e){if(msg)msg.innerHTML=`<div class="fb bad">Online-Konten gerade nicht erreichbar. Die Sicherung enthält nur die Konten dieses Browsers.</div>`}}
@@ -662,7 +687,7 @@ async function doImport(){const msg=$("#impmsg"),f=$("#impfile")?.files?.[0];let
     m.updated=sig(m)===before?Math.max(num(m.updated),1):Date.now();
     const nm=full&&full.name||known&&known.name||name;
     if(mine){Object.assign(P,m);ls.set("met-p-"+key,P);pushDb()}
-    else{ls.set("met-p-"+key,m);if(db){try{await db.doc("profiles/"+key).set({name:nm,items:m.items,tests:m.tests,time:m.time,updated:m.updated})}catch(e){}}}
+    else{ls.set("met-p-"+key,m);if(db){try{await db.doc("profiles/"+key).set({name:nm,items:m.items,tests:m.tests,time:m.time,...extraData(m),updated:m.updated})}catch(e){}}}
     names.push(nm)}
   if(db){try{const s2=await db.collection("profiles").get();classDocs=new Map(s2.docs.map(x=>[x.id,x.data()]))}catch(e){}}
   refreshClassViews();
@@ -789,7 +814,7 @@ function vStart(){
     <h3 style="margin-top:22px"><span class="tag g">Stütze</span> Letztes Jahr · Lesson I–V</h3>${lageRows(old)}
   </div></div>`)}
 function timePanel(){
-  const t=tdata(),days=[...Array(7)].map((_,i)=>{const d=Date.now()-(6-i)*DAY;return {k:dayKey(d),l:new Date(d).toLocaleDateString("de-DE",{weekday:"short"}),s:t.days[dayKey(d)]||0}});
+  const t=timeOf(P),days=[...Array(7)].map((_,i)=>{const d=Date.now()-(6-i)*DAY;return {k:dayKey(d),l:new Date(d).toLocaleDateString("de-DE",{weekday:"short"}),s:t.days[dayKey(d)]||0}});
   const week=days.reduce((a,d)=>a+d.s,0),max=Math.max(...days.map(d=>d.s),600);
   return `<div class=panel style="margin-top:16px"><h3>Lernzeit</h3>
   <div class=tstats><div><span class=muted>Heute</span><b>${fmtDur(days[6].s)}</b></div><div><span class=muted>7 Tage</span><b>${fmtDur(week)}</b></div><div><span class=muted>Gesamt</span><b>${fmtDur(t.total||0)}</b></div></div>
@@ -955,10 +980,47 @@ function route(){
 addEventListener("hashchange",route);
 /* Vor jedem Test den Schwierigkeitsgrad wählen */
 let pendTest=null;
+const RS_AREAS=[{id:"learn",name:"Lernstand (Lernen & Wiederholen)",desc:"Stufen der Kärtchen, fällige Wiederholungen, richtig/falsch je Aufgabe"},{id:"exam",name:"Prüfungsmodus",desc:"Probe-Kurzarbeiten mit Punkten und Fehlern"},{id:"test",name:"Tests",desc:"Ergebnisse der normalen Tests"},{id:"time",name:"Lernzeit",desc:"gezählte Lernminuten"},{id:"all",name:"Alles",desc:"alle vier Bereiche zusammen"}];
+const RS_RANGES=[{id:"today",name:"Heute"},{id:"yday",name:"Gestern"},{id:"week",name:"Letzte Woche",sub:"die letzten 7 Tage"},{id:"month",name:"Letzter Monat",sub:"die letzten 30 Tage"},{id:"year",name:"Letztes Jahr",sub:"die letzten 12 Monate"},{id:"all",name:"Gesamt",sub:"alles, egal wann"}];
+function drawRsBtn(){const b=$("#rsbtn");if(b)b.hidden=!me||location.hash==="#session"}
+function rsRange(id,now){const d=new Date(now);d.setHours(0,0,0,0);const back=n=>{const x=new Date(d);x.setDate(x.getDate()-n);return x.getTime()};
+  return id==="today"?[d.getTime(),now]:id==="yday"?[back(1),d.getTime()-1]:id==="week"?[back(6),now]:id==="month"?[back(29),now]:id==="year"?[back(364),now]:[0,now]}
+const keyTime=k=>{const m=String(k).split("-");return new Date(+m[0],+m[1]-1,+m[2]).getTime()};
+function rsMake(area,range){const now=Date.now(),[f,z]=rsRange(range,now),r={a:area,f,z,at:now};
+  if(area==="time"||area==="all"){const raw=tdata().days||{},td={};Object.keys(raw).forEach(k=>{const t=keyTime(k);if(t>=f&&t<=z&&num(raw[k])>0)td[k]=num(raw[k])});if(Object.keys(td).length)r.td=td}
+  return r}
+/* Vorschau: was würde gelöscht? (auf einer Kopie gerechnet) */
+function rsPreview(area,range){const r=rsMake(area,range),c=JSON.parse(JSON.stringify({items:P.items,tests:P.tests,time:P.time||{},resets:P.resets||[]}));
+  const t0=timeOf(c).total,n0=Object.keys(c.items).length,ex0=c.tests.filter(isExamTest).length,te0=c.tests.length-ex0;
+  c.resets=[...c.resets,r];applyResets(c);const ex1=c.tests.filter(isExamTest).length;
+  return {r,items:n0-Object.keys(c.items).length,exams:ex0-ex1,tests:te0-(c.tests.length-ex1),secs:Math.max(0,t0-timeOf(c).total)}}
+function rsText(pv){const pl=(n,a,b)=>n+" "+(n===1?a:b);return [pv.items&&pl(pv.items,"Aufgabe im Lernstand","Aufgaben im Lernstand"),pv.exams&&pl(pv.exams,"Probe-Kurzarbeit","Probe-Kurzarbeiten"),pv.tests&&pl(pv.tests,"Test","Tests"),pv.secs>=1&&fmtDur(pv.secs)+" Lernzeit"].filter(Boolean).join(" · ")}
+let rsSel={};
+function rsOpen(){commit();rsSel={};$("#rsov")?.remove();const ov=document.createElement("div");ov.id="rsov";
+  ov.addEventListener("click",e=>{if(e.target===ov)ov.remove()});ov.addEventListener("change",rsUpdate);ov.addEventListener("input",rsUpdate);
+  ov.innerHTML=`<div class=panel role=dialog aria-modal=true aria-labelledby=rsh><h3 id=rsh style="margin-top:0">Fortschritt zurücksetzen</h3>
+  <p class="muted small" style="margin-top:-4px">Gilt nur für dein Konto (${esc(me.name)}). Gelöschtes lässt sich nicht wiederherstellen.</p>
+  <div class=rsstep><b>1. Welcher Bereich?</b>${RS_AREAS.map(a=>`<label class=ck><input type=radio name=rsa value=${a.id}><span>${esc(a.name)}<br><span class="muted small">${esc(a.desc)}</span></span></label>`).join("")}</div>
+  <div class=rsstep id=rsst2 hidden><b>2. Welcher Zeitraum?</b><div class=rsgrid>${RS_RANGES.map(x=>`<label class=ck><input type=radio name=rsr value=${x.id}><span>${esc(x.name)}${x.sub?`<br><span class="muted small">${esc(x.sub)}</span>`:""}</span></label>`).join("")}</div>
+   <p class="muted small" id=rsnote style="margin:6px 0 0" hidden>Beim Lernstand zählt, wann eine Aufgabe zuletzt geübt wurde.</p></div>
+  <div class=rsstep id=rsst3 hidden><b>3. Bestätigen</b><div id=rspv></div>
+   <label class=small for=rsin style="display:block;margin:10px 0 6px">Tippe <b>LÖSCHEN</b> ein, um endgültig und unwiderruflich zu bestätigen:</label>
+   <input type=text id=rsin autocomplete=off autocapitalize=characters spellcheck=false placeholder="LÖSCHEN"></div>
+  <div class=row style="margin-top:14px"><button class="btn rsgo" data-act=rsgo disabled>Endgültig löschen</button><button class="btn alt" data-act=rsno>Abbrechen</button></div></div>`;
+  document.body.appendChild(ov);ov.querySelector("input[name=rsa]")?.focus()}
+function rsUpdate(){const ov=$("#rsov");if(!ov)return;const a=ov.querySelector("input[name=rsa]:checked")?.value,r=ov.querySelector("input[name=rsr]:checked")?.value;rsSel={a,r};
+  $("#rsst2").hidden=!a;$("#rsnote").hidden=!(a==="learn"||a==="all");$("#rsst3").hidden=!(a&&r);
+  let pv=null;if(a&&r){pv=rsPreview(a,r);const t=rsText(pv);$("#rspv").innerHTML=t?`<div class="fb bad" style="margin-top:8px"><b>Wird gelöscht:</b> ${esc(t)}</div>`:`<div class="fb info" style="margin-top:8px">In diesem Bereich und Zeitraum gibt es nichts zu löschen.</div>`;rsSel.empty=!t}
+  ov.querySelector("[data-act=rsgo]").disabled=!(pv&&!rsSel.empty&&($("#rsin").value.trim()==="LÖSCHEN"))}
+function rsDo(){const ov=$("#rsov");if(!ov||!rsSel.a||!rsSel.r||rsSel.empty||$("#rsin").value.trim()!=="LÖSCHEN")return;
+  commit();const pv=rsPreview(rsSel.a,rsSel.r);P.resets=[...(Array.isArray(P.resets)?P.resets:[]),pv.r].slice(-50);applyResets(P);
+  if(S&&S.done)S=null;save();clearTimeout(saveTimer);pushDb();
+  ov.querySelector(".panel").innerHTML=`<h3 style="margin-top:0">Zurückgesetzt</h3><div class="fb ok">Gelöscht: ${esc(rsText(pv))}</div><div class=row style="margin-top:14px"><button class=btn data-act=rsno>Fertig</button></div>`;
+  ov.querySelector("[data-act=rsno]")?.focus();route()}
 function askLevel(go){pendTest=go;$("#lvlov")?.remove();const ov=document.createElement("div");ov.id="lvlov";
   ov.innerHTML=`<div class=panel role=dialog aria-label="Schwierigkeitsgrad wählen"><h3 style="margin-top:0">Schwierigkeitsgrad wählen</h3>${LVL.map((l,i)=>`<button class=lvlbtn data-act=lvl data-l=${i+1}><b>${l.name}</b><span class="muted small">${esc(l.test)}</span></button>`).join("")}<button class="btn alt" data-act=lvlno style="margin-top:4px">Abbrechen</button></div>`;
   ov.addEventListener("click",e=>{if(e.target===ov){pendTest=null;ov.remove()}});document.body.appendChild(ov);ov.querySelector(".lvlbtn")?.focus()}
-/* Tag/Nacht: ohne eigene Wahl folgt die Seite der Einstellung des Geräts. */
+/* Tag/Nacht: siehe metApplyTheme im Kopf der Seite. */
 function curTheme(){const t=document.documentElement.dataset.theme;return t==="light"||t==="dark"?t:"light"}
 /* Knopf wechselt: Automatisch → Tag → Nacht → Automatisch */
 function drawThemeBtn(){const b=$("#themebtn");if(!b)return;const m=metThemeMode(),d=curTheme()==="dark";
@@ -1003,6 +1065,9 @@ document.addEventListener("click",e=>{
   else if(a==="topictest"||a==="test"||a==="quicktest"){const sc=a==="topictest"?"topic":a==="quicktest"?"mix":b.dataset.s,tid=a==="topictest"?b.dataset.t:$("#tsel")?.value;
     askLevel(l=>{const x=buildTest(sc,tid);startSession(x.title+" · "+LVL[l-1].name,x.items,"test",l)})}
   else if(a==="lvl"){const f=pendTest;pendTest=null;$("#lvlov")?.remove();if(f)f(+b.dataset.l)}
+  else if(a==="rsopen"){if(me)rsOpen()}
+  else if(a==="rsgo"){rsDo()}
+  else if(a==="rsno"){$("#rsov")?.remove()}
   else if(a==="lvlno"){pendTest=null;$("#lvlov")?.remove()}
   else if(a==="retest"){location.hash="#test"}
   else if(a==="exstart")startExam();
@@ -1039,7 +1104,7 @@ function learningView(){const h=location.hash;return !!me&&((h==="#session"&&!!S
 function commit(){if(!me||pend<1){pend=0;return}const t=tdata(),k=dayKey(Date.now());t.total+=pend;t.days[k]=(t.days[k]||0)+pend;pend=0;
   const ks=Object.keys(t.days).sort();while(ks.length>120)delete t.days[ks.shift()];save()}
 function act(){if(!learningView())return;const now=Date.now();if(lastAct&&now-lastAct<=IDLE*1e3)commit();else pend=0;lastAct=now}
-function drawTimer(){const el=$("#tmr");if(!el)return;el.textContent="Lernzeit heute "+fmtDur((tdata().days[dayKey(Date.now())]||0)+pend);
+function drawTimer(){const el=$("#tmr");if(!el)return;el.textContent="Lernzeit heute "+fmtDur((timeOf(P).days[dayKey(Date.now())]||0)+pend);
   $("#tdot").classList.toggle("on",timing);$("#tdot").title=timing?"Zählt gerade":"Pausiert"}
 setInterval(()=>{
   const lv=learningView(),idle=!lastAct||Date.now()-lastAct>IDLE*1e3;
