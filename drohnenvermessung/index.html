@@ -1481,26 +1481,33 @@ async function stereoHeight(A, u, v) {
 }
 // Höhe eines Messpunkts: gelingt die Stereo-Zuordnung genau am Punkt nicht (gleichförmige Fläche, Verdeckung),
 // dicht daneben suchen (Ring ≈ 20 cm) und den Median nehmen – besser als das grobe Höhenmodell
-// An Kanten (Dachrand, Modulrand) erfasst das Suchfenster zwei Flächen in verschiedener Höhe, die Stereo-Höhe springt
-// dann auf die falsche Fläche oder mischt beide. Messpunkte liegen aber fast immer am Rand des gemessenen Objekts:
-// daher zusätzlich zur Innenseite der Messung hin messen (Fenster ganz auf dem Objekt, 0,5 und 1 m daneben) und auf den
-// Punkt zurückrechnen (lineare Fortsetzung, auch auf geneigten Dachflächen richtig). Passt die Höhe genau am Punkt
-// dazu, gilt sie; sonst die von der Innenseite.
+// An Kanten (Dachrand, Modulrand) erfasst das Suchfenster (ca. 0,9 m) zwei Flächen in verschiedener Höhe; die
+// Stereo-Höhe springt dann auf die falsche Fläche oder mischt beide. Messpunkte liegen meist am Rand des gemessenen
+// Objekts. Daher die Höhe quer über den Punkt prüfen (0,25 m nach außen und nach innen, Richtung = Innenseite der
+// Messung): ist sie dort gleichmäßig oder passt sie nach innen, gilt die Höhe am Punkt. Sonst liegt der Punkt auf
+// einer Kante: dann gilt die Höhe der angrenzenden Fläche zur Innenseite hin, gemessen mit einem Fenster ganz auf
+// dieser Fläche (0,5–0,7 m nach innen, höchstens bis knapp vor die Mitte der Messung).
 async function pointHeight(m, u, v, dir) {
   const r0 = await stereoHeight(m, u, v);
   if (dir && !window.__DAnoDir) {
-    const g = Math.max(1e-4, gsdOf(m)), d1 = Math.min(0.5, 0.35 * (dir.len || 1e9)), px = d1 / g;
-    const r1 = await stereoHeight(m, u + dir[0] * px, v + dir[1] * px);
-    if (r1) {
-      const ok0 = r0 && Math.abs(r0.h - r1.h) <= Math.max(0.12, 2.5 * Math.hypot(r0.s, r1.s));
-      if (ok0) return r0;
-      const r2 = await stereoHeight(m, u + dir[0] * 2 * px, v + dir[1] * 2 * px);
-      let he = r1.h, se = Math.max(r1.s, 0.06);
-      // gleichmäßige Neigung (bis ca. 45°): linear auf den Punkt fortsetzen; sonst gilt die nächste Innenhöhe
-      if (r2 && Math.abs(r2.h - r1.h) <= d1) { he = 2 * r1.h - r2.h; se = Math.max(0.06, Math.hypot(2 * r1.s, r2.s)); }
-      if (r0 && Math.abs(r0.h - he) <= Math.max(0.12, 2.5 * Math.hypot(r0.s, se))) return r0;
-      return { h: he, s: Math.max(se, r0 ? Math.min(0.25, Math.abs(r0.h - he) / 4) : 0.08), n: r1.n, edge: true };
+    const g = Math.max(1e-4, gsdOf(m)), at = t => stereoHeight(m, u + dir[0] * t / g, v + dir[1] * t / g), L = dir.len || 1e9;
+    const a = Math.min(0.25, 0.2 * L), ri = await at(a);
+    const tol = (x, y) => Math.max(0.15, 2.5 * Math.hypot(x.s, y.s));
+    if (r0 && ri && Math.abs(r0.h - ri.h) <= tol(r0, ri)) return r0;
+    const ro = r0 && !ri ? await at(-a) : null;
+    if (r0 && !ri && (!ro || Math.abs(r0.h - ro.h) <= tol(r0, ro))) return r0;
+    // Kante: Fläche zur Innenseite
+    const ts = [0.5, 0.7].map(t => Math.min(t, 0.45 * L)).filter((t, k, arr) => t > a && arr.indexOf(t) === k), rs = [];
+    for (const t of ts) { const r = await at(t); if (r) rs.push(r); }
+    let rp = null;
+    if (rs.length === 2 && Math.abs(rs[0].h - rs[1].h) <= tol(rs[0], rs[1])) { const w0 = 1 / rs[0].s ** 2, w1 = 1 / rs[1].s ** 2; rp = { h: (w0 * rs[0].h + w1 * rs[1].h) / (w0 + w1), s: Math.max(Math.min(rs[0].s, rs[1].s), Math.abs(rs[0].h - rs[1].h) / 2) }; }
+    else if (rs.length) rp = rs.reduce((x, y) => x.s <= y.s ? x : y);
+    if (rp) {
+      if (r0 && Math.abs(r0.h - rp.h) <= tol(r0, rp)) return r0;
+      // Unsicherheit: auf geneigter Fläche weicht die Höhe 0,5 m weiter innen etwas ab
+      return { h: rp.h, s: Math.max(rp.s, 0.1), n: r0 ? r0.n : 0, edge: true };
     }
+    if (ri && !r0) return { ...ri, s: Math.max(ri.s, 0.1), edge: true };
   }
   const r = r0; if (r) return r;
   const rp = 0.2 / Math.max(1e-4, gsdOf(m)), hs = [];
