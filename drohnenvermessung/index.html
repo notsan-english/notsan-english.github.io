@@ -209,10 +209,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <button id="bExp" title="Exportieren (Lageplan, Fotos, Bericht, Werte)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg></button>
       <button id="bNames" aria-pressed="true" title="Namen der Messungen auf der Karte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></button>
       <button id="bHgt" aria-pressed="false" title="Geländehöhen (aus Bildparallaxe)" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20l6-10 4 6 3-4 7 8z"/><path d="M8 10l2-3"/></svg></button>
+      <button id="bNet" aria-pressed="true" title="Geonetz: Raster in Metern und Höhenlinien (dezent)" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h18M3 16h18M8 3v18M16 3v18"/><path d="M4 13c4-4 8 3 16-3" stroke-width="2.2"/></svg></button>
       <button id="bOut" aria-pressed="false" title="Bildumrisse"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="12" height="10"/><rect x="9" y="9" width="12" height="10"/></svg></button>
     </div>
     <div class="hintbar" id="hint"></div>
-    <div class="hud"><div style="display:grid;gap:8px;justify-items:start"><div class="hleg" id="hleg" hidden></div><div class="sbar" id="sbar"></div><div class="rotc" id="rotc" hidden title="Ansicht frei drehen (0–359°, im Uhrzeigersinn). Auch: Umschalt + Mausrad, Nordpfeil ziehen, zwei Finger"><span>Drehung</span><input type="range" id="rotR" min="0" max="359" step="1" value="0" aria-label="Drehung der Ansicht in Grad"><input type="number" id="rotN" min="0" max="359" step="1" value="0" aria-label="Drehung in Grad">°</div></div><div id="coord"></div></div>
+    <div class="hud"><div style="display:grid;gap:8px;justify-items:start"><div class="hleg" id="hleg" hidden></div><div class="hleg" id="nleg" hidden></div><div class="sbar" id="sbar"></div><div class="rotc" id="rotc" hidden title="Ansicht frei drehen (0–359°, im Uhrzeigersinn). Auch: Umschalt + Mausrad, Nordpfeil ziehen, zwei Finger"><span>Drehung</span><input type="range" id="rotR" min="0" max="359" step="1" value="0" aria-label="Drehung der Ansicht in Grad"><input type="number" id="rotN" min="0" max="359" step="1" value="0" aria-label="Drehung in Grad">°</div></div><div id="coord"></div></div>
     <div class="empty" id="empty"><div>
       <svg viewBox="0 0 520 250" aria-hidden="true">
         <defs><pattern id="gr" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#2c353c" stroke-width="1"/></pattern></defs>
@@ -340,7 +341,7 @@ const SWATCH = [...MCOL, '#e53935', '#2e7d32', '#f4f4f4'], ALPHA0 = 0.25;
 const rgba = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 const CV_URLS = ['https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js', 'https://unpkg.com/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js'];
 
-const S = { names: true, images: [], pairs: [], calibs: [], measures: [], origin: null, view: { cx: 0, cy: 0, z: 1 }, tool: 'pan', draft: null,
+const S = { names: true, showNet: true, images: [], pairs: [], calibs: [], measures: [], origin: null, view: { cx: 0, cy: 0, z: 1 }, tool: 'pan', draft: null,
   seams: true, outlines: false, sel: null, hover: null, comp: {}, stats: null, kAlt: 1, learnedHue: null, scanKey: '', nid: 1, busy: false };
 
 // ---------- kleine Helfer
@@ -1480,8 +1481,28 @@ async function stereoHeight(A, u, v) {
 }
 // Höhe eines Messpunkts: gelingt die Stereo-Zuordnung genau am Punkt nicht (gleichförmige Fläche, Verdeckung),
 // dicht daneben suchen (Ring ≈ 20 cm) und den Median nehmen – besser als das grobe Höhenmodell
-async function pointHeight(m, u, v) {
-  const r = await stereoHeight(m, u, v); if (r) return r;
+// An Kanten (Dachrand, Modulrand) erfasst das Suchfenster zwei Flächen in verschiedener Höhe, die Stereo-Höhe springt
+// dann auf die falsche Fläche oder mischt beide. Messpunkte liegen aber fast immer am Rand des gemessenen Objekts:
+// daher zusätzlich zur Innenseite der Messung hin messen (Fenster ganz auf dem Objekt, 0,5 und 1 m daneben) und auf den
+// Punkt zurückrechnen (lineare Fortsetzung, auch auf geneigten Dachflächen richtig). Passt die Höhe genau am Punkt
+// dazu, gilt sie; sonst die von der Innenseite.
+async function pointHeight(m, u, v, dir) {
+  const r0 = await stereoHeight(m, u, v);
+  if (dir && !window.__DAnoDir) {
+    const g = Math.max(1e-4, gsdOf(m)), d1 = Math.min(0.5, 0.35 * (dir.len || 1e9)), px = d1 / g;
+    const r1 = await stereoHeight(m, u + dir[0] * px, v + dir[1] * px);
+    if (r1) {
+      const ok0 = r0 && Math.abs(r0.h - r1.h) <= Math.max(0.12, 2.5 * Math.hypot(r0.s, r1.s));
+      if (ok0) return r0;
+      const r2 = await stereoHeight(m, u + dir[0] * 2 * px, v + dir[1] * 2 * px);
+      let he = r1.h, se = Math.max(r1.s, 0.06);
+      // gleichmäßige Neigung (bis ca. 45°): linear auf den Punkt fortsetzen; sonst gilt die nächste Innenhöhe
+      if (r2 && Math.abs(r2.h - r1.h) <= d1) { he = 2 * r1.h - r2.h; se = Math.max(0.06, Math.hypot(2 * r1.s, r2.s)); }
+      if (r0 && Math.abs(r0.h - he) <= Math.max(0.12, 2.5 * Math.hypot(r0.s, se))) return r0;
+      return { h: he, s: Math.max(se, r0 ? Math.min(0.25, Math.abs(r0.h - he) / 4) : 0.08), n: r1.n, edge: true };
+    }
+  }
+  const r = r0; if (r) return r;
   const rp = 0.2 / Math.max(1e-4, gsdOf(m)), hs = [];
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, q = await stereoHeight(m, u + rp * Math.cos(a), v + rp * Math.sin(a)); if (q && q.s < 0.1) hs.push(q.h); }
   if (hs.length < 2) return null;
@@ -1491,7 +1512,7 @@ async function pointHeight(m, u, v) {
 // Höhe eines Maßstabs: mehrere Stellen entlang der Linie, robuste Gerade (Ausreißer einzelner Stellen fallen heraus)
 async function barLineHeights(m, c) {
   const pts = [];
-  for (const t of [0, 0.25, 0.5, 0.75, 1]) { const u = c.p1[0] + (c.p2[0] - c.p1[0]) * t, v = c.p1[1] + (c.p2[1] - c.p1[1]) * t, r = await stereoHeight(m, u, v); if (r && r.s < 0.1) pts.push({ t, h: r.h, s: r.s }); }
+  for (const t of [0.1, 0.3, 0.5, 0.7, 0.9]) { const u = c.p1[0] + (c.p2[0] - c.p1[0]) * t, v = c.p1[1] + (c.p2[1] - c.p1[1]) * t, r = await stereoHeight(m, u, v); if (r && r.s < 0.1) pts.push({ t, h: r.h, s: r.s }); }
   if (!pts.length) return null;
   const md = median(pts.map(p => p.h)), mad = Math.max(0.1, median(pts.map(p => Math.abs(p.h - md))) * 1.5);
   const ok = pts.filter(p => Math.abs(p.h - md) <= 3 * mad);
@@ -1518,13 +1539,32 @@ async function runHeights() {
   try {
     while (hq.length) {
       const p = hq.shift(), m = imgById(p.i); if (!m || !S.hgrid) { if (p) { p.h = undefined; p.hn = 0; } continue; }
-      let r = null; try { r = await pointHeight(m, p.u, p.v); } catch (e) { console.error(e); }
-      if (r) { p.h = r.h; p.hs = r.s; p.hn = r.n; } else { p.h = undefined; p.hs = undefined; p.hn = 0; }
+      let r = null; try { r = await pointHeight(m, p.u, p.v, ptDir(p)); } catch (e) { console.error(e); }
+      if (r) { p.h = r.h; p.hs = r.s; p.hn = r.n; p.edge = !!r.edge; } else { p.h = undefined; p.hs = undefined; p.hn = 0; p.edge = false; }
       if (!hq.length || hq.length % 4 === 0) { refreshMeasures(); draw(); }
     }
   } finally { hBusy = false; }
 }
 const allPts = () => S.measures.flatMap(ms => ms.pts).filter(Boolean);
+// Richtung zur Innenseite der Messung im Bild des Punkts (Strecke: zum anderen Ende, Polylinie/Fläche: Winkelhalbierende
+// nach innen), dazu die kürzere angrenzende Strecke in m; Einzelpunkte und gerade Zwischenpunkte haben keine Richtung
+function ptDir(p) {
+  const ms = S.measures.find(x => x.pts.includes(p)); if (!ms || ms.type === 'point') return null;
+  const m = imgById(p.i); if (!m) return null;
+  const k = ms.pts.indexOf(p), n = ms.pts.length, cl = ms.type === 'area' && n >= 3;
+  const nb = [k > 0 ? ms.pts[k - 1] : cl ? ms.pts[n - 1] : null, k < n - 1 ? ms.pts[k + 1] : cl ? ms.pts[0] : null].filter(Boolean);
+  if (!nb.length) return null;
+  const P = toW(m, p.u, p.v), vs = [], ls = [];
+  for (const q of nb) { const Q = ptW(q), dx = Q[0] - P[0], dy = Q[1] - P[1], l = Math.hypot(dx, dy); if (l > 1e-6) { vs.push([dx / l, dy / l]); ls.push(l); } }
+  if (!vs.length) return null;
+  let dx = vs.reduce((a, v) => a + v[0], 0), dy = vs.reduce((a, v) => a + v[1], 0), l = Math.hypot(dx, dy);
+  if (l < 0.3) return null;
+  dx /= l; dy /= l;
+  if (cl) { const poly = ms.pts.map(ptW), t = 0.05 * Math.min(...ls); if (!inPoly([P[0] + dx * t, P[1] + dy * t], poly)) { dx = -dx; dy = -dy; } }
+  // Weltrichtung → Bildrichtung (Ähnlichkeitstransformation: nur Drehung)
+  const T = m.T, sc = Math.hypot(T.a, T.b), ca = T.a / sc, sa = T.b / sc, iu = ca * dx + sa * dy, iv = -sa * dx + ca * dy;
+  const d = [iu, iv]; d.len = Math.min(...ls); return d;
+}
 
 // ---------- Ablauf "Auswerten"
 async function evaluate() {
@@ -1724,7 +1764,7 @@ function render() {
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); polyPath(m.cell); ctx.clip(); setImgTf(m); ctx.drawImage(m.bmp, 0, 0); ctx.restore();
   }
   drawOverlay();
-  updateHud();
+  updateHud(); updateNLeg();
 }
 function drawOverlay() {
   const ims = S.images;
@@ -1734,6 +1774,7 @@ function drawOverlay() {
     else if (S.hover) { const m = imgById(S.hover); if (m) { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; polyPath(m.fp); ctx.stroke(); } }
   }
   if (S.showH && S.hgrid && !EXPORT) drawHeightMap();
+  if (S.showNet && ims.length) drawGeoNet(); else S.netInfo = null;
   // Maßstäbe
   for (const c of S.calibs) {
     const m = imgById(c.img); if (!m || (EXPORT && !c.on)) continue;
@@ -1751,18 +1792,77 @@ function drawOverlay() {
 }
 const HRAMP = [[44, 123, 182], [0, 166, 202], [144, 235, 157], [249, 208, 87], [242, 158, 46], [215, 25, 28]];
 function hColor(t) { t = clamp(t, 0, 1) * (HRAMP.length - 1); const i = Math.min(HRAMP.length - 2, t | 0), f = t - i, a = HRAMP[i], b = HRAMP[i + 1]; return [0, 1, 2].map(k => Math.round(a[k] + (b[k] - a[k]) * f)); }
-function buildHeightMap() {
+// Höhenraster (Zellmitten) aus den geglätteten Geländepunkten, je Modellstand einmal berechnet
+function hRaster() {
+  if (S.hras && S.hras.ver === S.hver) return S.hras;
   let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
   for (const p of S.hpts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
-  const cs = Math.max(0.4, Math.max(x1 - x0, y1 - y0) / 260), nx = Math.ceil((x1 - x0) / cs) + 1, ny = Math.ceil((y1 - y0) / cs) + 1;
-  const c = mkCanvas(nx, ny), x = c.getContext('2d'), id = x.createImageData(nx, ny), lo = S.hstat.lo, span = Math.max(0.5, S.hstat.hi - lo);
+  const cs = Math.max(0.4, Math.max(x1 - x0, y1 - y0) / 260), nx = Math.ceil((x1 - x0) / cs) + 1, ny = Math.ceil((y1 - y0) / cs) + 1, H = new Float32Array(nx * ny).fill(NaN);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const X = x0 + (i + 0.5) * cs, Y = y0 + (j + 0.5) * cs, nb = hNear(S.hgrid, X, Y, Math.max(3, 2.5 * cs)); if (nb.length < 2) continue;
     let sw = 0, sh = 0; for (const q of nb) { const w = 1 / ((q.x - X) ** 2 + (q.y - Y) ** 2 + 0.3); sw += w; sh += w * q.hs; }
-    const col = hColor((sh / sw - lo) / span), o = 4 * (j * nx + i); id.data[o] = col[0]; id.data[o + 1] = col[1]; id.data[o + 2] = col[2]; id.data[o + 3] = 150;
+    H[j * nx + i] = sh / sw;
   }
+  return S.hras = { x0, y0, cs, nx, ny, H, ver: S.hver, iso: null };
+}
+function buildHeightMap() {
+  const R = hRaster(), { nx, ny } = R, c = mkCanvas(nx, ny), x = c.getContext('2d'), id = x.createImageData(nx, ny), lo = S.hstat.lo, span = Math.max(0.5, S.hstat.hi - lo);
+  for (let k = 0; k < nx * ny; k++) { const h = R.H[k]; if (h !== h) continue; const col = hColor((h - lo) / span), o = 4 * k; id.data[o] = col[0]; id.data[o + 1] = col[1]; id.data[o + 2] = col[2]; id.data[o + 3] = 150; }
   x.putImageData(id, 0, 0);
-  S.hmap = { c, x0, y0, cs, ver: S.hver };
+  S.hmap = { c, x0: R.x0, y0: R.y0, cs: R.cs, ver: S.hver };
+}
+// Höhenlinien (Marching Squares) in Weltkoordinaten; Abstand so, dass etwa 8–16 Linien den Höhenbereich teilen,
+// Linien auf runden angezeigten Höhen (Bezug wie in der Höhenanzeige)
+function isoLines() {
+  const R = hRaster(), off = hOff(), key = `${S.hver}|${off.toFixed(3)}`;
+  if (R.iso && R.iso.key === key) return R.iso;
+  const range = Math.max(0.1, S.hstat.hi - S.hstat.lo), ci = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10].find(v => range / v <= 16) || 20;
+  const { nx, ny, H, cs } = R, X = i => R.x0 + (i + 0.5) * cs, Y = j => R.y0 + (j + 0.5) * cs, segs = [];
+  const k0 = Math.ceil((S.hstat.lo - 1 - off) / ci), k1 = Math.floor((S.hstat.hi + 1 - off) / ci);
+  for (let kk = k0; kk <= k1; kk++) {
+    const lv = off + kk * ci, out = [];
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = H[j * nx + i], b = H[j * nx + i + 1], c = H[(j + 1) * nx + i + 1], d = H[(j + 1) * nx + i];
+      if (a !== a || b !== b || c !== c || d !== d) continue;
+      const pts = [], e = (h1, h2, x1, y1, x2, y2) => { if ((h1 < lv) !== (h2 < lv)) { const t = (lv - h1) / (h2 - h1); pts.push(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t); } };
+      e(a, b, X(i), Y(j), X(i + 1), Y(j)); e(b, c, X(i + 1), Y(j), X(i + 1), Y(j + 1)); e(c, d, X(i + 1), Y(j + 1), X(i), Y(j + 1)); e(d, a, X(i), Y(j + 1), X(i), Y(j));
+      if (pts.length >= 4) out.push(pts[0], pts[1], pts[2], pts[3]);
+      if (pts.length === 8) out.push(pts[4], pts[5], pts[6], pts[7]);
+    }
+    if (out.length) segs.push({ lv, idx: Math.abs(kk % 5) === 0, s: Float32Array.from(out) });
+  }
+  const lo = S.hstat.lo, span = Math.max(0.5, S.hstat.hi - lo);
+  for (const g of segs) g.col = hColor((g.lv - lo) / span);
+  return R.iso = { key, ci, segs };
+}
+// Geonetz: dezentes Raster in Metern (nach Norden ausgerichtet) und farbige Höhenlinien aus dem Geländemodell
+function drawGeoNet() {
+  const all = S.images.flatMap(m => m.fp || []); if (!all.length) { S.netInfo = null; return; }
+  let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (const p of all) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  const z = S.view.z, gs = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].find(v => v * z >= 55 * K) || 1000;
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'butt';
+  // nur auf den Bildern zeichnen (nicht in den leeren Hintergrund)
+  ctx.beginPath(); for (const m of S.images) if (m.fp && m.fp.length >= 3) m.fp.forEach((q, i) => { const a = w2s(q[0], q[1]); i ? ctx.lineTo(a[0], a[1]) : ctx.moveTo(a[0], a[1]); }); ctx.clip('nonzero');
+  for (const major of [false, true]) {
+    ctx.beginPath();
+    for (let X = Math.ceil(x0 / gs) * gs; X <= x1; X += gs) { if ((Math.abs(Math.round(X / gs)) % 5 === 0) !== major) continue; const a = w2s(X, y0), b = w2s(X, y1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    for (let Y = Math.ceil(y0 / gs) * gs; Y <= y1; Y += gs) { if ((Math.abs(Math.round(Y / gs)) % 5 === 0) !== major) continue; const a = w2s(x0, Y), b = w2s(x1, Y); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+    // dunkler Saum + helle Linie: auf hellen und dunklen Flächen gleich dezent sichtbar
+    ctx.strokeStyle = major ? 'rgba(0,0,0,.24)' : 'rgba(0,0,0,.17)'; ctx.lineWidth = (major ? 3 : 2.4) * K; ctx.stroke();
+    ctx.strokeStyle = major ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.34)'; ctx.lineWidth = (major ? 1.4 : 1) * K; ctx.stroke();
+  }
+  let ci = null;
+  if (S.hgrid && S.hstat && S.hpts && S.hpts.length) {
+    const iso = isoLines(); ci = iso.ci;
+    const v = S.view, r = v.rot || 0, c = Math.cos(r) * z, s = Math.sin(r) * z, ox = CW / 2 - (c * v.cx - s * v.cy), oy = CH / 2 - (s * v.cx + c * v.cy);
+    for (const g of iso.segs) {
+      ctx.beginPath(); const a = g.s;
+      for (let q = 0; q < a.length; q += 4) { ctx.moveTo(c * a[q] - s * a[q + 1] + ox, s * a[q] + c * a[q + 1] + oy); ctx.lineTo(c * a[q + 2] - s * a[q + 3] + ox, s * a[q + 2] + c * a[q + 3] + oy); }
+      ctx.strokeStyle = `rgba(${g.col[0]},${g.col[1]},${g.col[2]},${g.idx ? 0.6 : 0.38})`; ctx.lineWidth = (g.idx ? 1.6 : 1) * K; ctx.stroke();
+    }
+  }
+  ctx.restore();
+  S.netInfo = { gs, ci };
 }
 function drawHeightMap() {
   if (!S.hmap || S.hmap.ver !== S.hver) buildHeightMap();
@@ -1770,6 +1870,10 @@ function drawHeightMap() {
   ctx.save(); ctx.imageSmoothingEnabled = true;
   ctx.setTransform(dpr * (ex[0] - o[0]), dpr * (ex[1] - o[1]), dpr * (ey[0] - o[0]), dpr * (ey[1] - o[1]), dpr * o[0], dpr * o[1]);
   ctx.drawImage(h.c, 0, 0); ctx.restore(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function updateNLeg() {
+  const el = $('#nleg'), ni = S.showNet && S.images.length ? S.netInfo : null; el.hidden = !ni; if (!ni) return;
+  const t = `Netz ${fmt(ni.gs, ni.gs < 1 ? 1 : 0)} m${ni.ci ? ` · Höhenlinien alle ${fmt(ni.ci, ni.ci < 1 ? 2 : 0)} m` : ''}`; if (el.textContent !== t) el.textContent = t;
 }
 function updateHLeg() {
   const el = $('#hleg'), on = S.showH && S.hstat; el.hidden = !on; if (!on) return;
@@ -1976,7 +2080,7 @@ function commitDraft() {
   if (d.pts.length >= need) {
     const names = { dist: 'Strecke', path: 'Polylinie', area: 'Fläche', point: 'Punkt' };
     d.id = S.nid++; d.name = `${names[d.type]} ${S.measures.filter(m => m.type === d.type).length + 1}`;
-    S.measures.push(d); S.sel = d.id; queueHeights(d.pts);
+    S.measures.push(d); S.sel = d.id; queueHeights(d.pts, true);
   }
   startDraft(d.type); refresh(); draw();
 }
@@ -2042,7 +2146,7 @@ const endPtr = e => {
     S.calLine = null; draw();
     if (m && Math.hypot(b[0] - a[0], b[1] - a[1]) * S.view.z > 8) openCal({ img: m.id, line: [toI(m, ...a), toI(m, ...b)] });
   } else if (drag && !drag.moved && drag.btn === 0) mapClick(e.offsetX, e.offsetY);
-  if (drag && drag.vert && drag.moved) queueHeights([drag.vert.ms.pts[drag.vert.k]]);
+  if (drag && drag.vert && drag.moved) { const ps = drag.vert.ms.pts, k = drag.vert.k; queueHeights([ps[k], ps[k - 1], ps[k + 1], drag.vert.ms.type === 'area' ? ps[(k + 1) % ps.length] : null, drag.vert.ms.type === 'area' ? ps[(k + ps.length - 1) % ps.length] : null], true); }
   drag = null; if (S.tool === 'pan') cvs.style.cursor = 'grab';
 };
 cvs.addEventListener('pointerup', endPtr); cvs.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); drag = null; pinch = null; });
@@ -2145,7 +2249,7 @@ function refresh() {
       ['Gelände (aus Bildparallaxe)', S.hstat ? (S.hstat.range < 0.5 ? `<span class="good">eben (±${fmt(Math.max(S.hstat.range / 2, 0.05), 2)} m)</span>` : `<span class="warnc">${fmt(S.hstat.range, 1)} m Höhenunterschied</span>, korrigiert`) : (S.terrainBad ? '<span class="warnc">nicht sicher bestimmbar – eine zweite, seitlich versetzte Flugbahn wird empfohlen</span>' : S.pairs.length ? '<span class="warnc">nicht bestimmbar</span>' : '–')]
     ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   } else { $('#quality').innerHTML = ''; S.stats = null; }
-  $('#bHgt').hidden = !S.hstat; if (!S.hstat) S.showH = false; updateHLeg();
+  $('#bNet').hidden = !S.images.length; $('#bHgt').hidden = !S.hstat; if (!S.hstat) S.showH = false; updateHLeg();
   const lk = locked();
   $('#lockNote').className = 'lock' + (lk ? '' : ' okk');
   $('#lockNote').textContent = lk ? 'Messen ist gesperrt, bis mindestens ein Maßstab registriert ist.' : 'Maßstab registriert. Werkzeuge links auf der Karte: Strecke (S), Polylinie (L), Fläche in m² (F), Punkt (P).';
@@ -2189,6 +2293,7 @@ $('#bFit').onclick = () => fitView();
 $('#bSeam').onclick = () => { S.seams = !S.seams; $('#bSeam').setAttribute('aria-pressed', S.seams); draw(); };
 $('#bNames').onclick = () => { S.names = !S.names; $('#bNames').setAttribute('aria-pressed', S.names); draw(); };
 $('#bHgt').onclick = () => { S.showH = !S.showH; $('#bHgt').setAttribute('aria-pressed', S.showH); updateHLeg(); draw(); };
+$('#bNet').onclick = () => { S.showNet = !S.showNet; $('#bNet').setAttribute('aria-pressed', S.showNet); try { localStorage.setItem('da-net', S.showNet ? '1' : '0'); } catch (e) { } draw(); };
 $('#bOut').onclick = () => { S.outlines = !S.outlines; $('#bOut').setAttribute('aria-pressed', S.outlines); draw(); };
 $('#files').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
 $('#run').onclick = evaluate;
@@ -2443,6 +2548,7 @@ async function makePlan(hi, title, onProg) {
     ctx.font = `400 ${14 * k}px Barlow,sans-serif`; ctx.fillStyle = '#5a636b';
     ctx.fillText(`${today()} · ${S.images.length} Luftbilder · ${q.on} Maßstab${q.on === 1 ? '' : 'funde'} (±${fmt(q.rel * 200, 2)} %) · Verknüpfung RMS ${Number.isFinite(q.rms) ? fmt(q.rms * 100, 1) + ' cm' : '–'}${q.nb > 1 ? ` · ${q.nb} Bildblöcke` : ''}${ll ? ` · Mitte ${fmt(ll[0], 6)}° N, ${fmt(ll[1], 6)}° O` : ''} · Bodenpixel ${fmt(p * 100, 1)} cm`, pad, H + 50 * k);
     drawScaleArrow(W - pad - 300 * k, H + 34 * k, k, p, 220 * k, rot);
+    if (S.netInfo) { const ni = S.netInfo; ctx.font = `400 ${12 * k}px Barlow,sans-serif`; ctx.fillStyle = '#5a636b'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`Netz ${fmt(ni.gs, ni.gs < 1 ? 1 : 0)} m${ni.ci ? ` · Höhenlinien alle ${fmt(ni.ci, ni.ci < 1 ? 2 : 0)} m (farbig: tief blau → hoch rot)` : ''}`, W - pad - 300 * k, H + 64 * k); }
     // Tabelle
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     const ty = H + 86 * k, cols = [pad, pad + 26 * k, pad + 300 * k, pad + 420 * k, pad + 600 * k, pad + 740 * k];
@@ -2868,10 +2974,11 @@ $('#pmList').addEventListener('click', e => { const b = e.target.closest('button
 $('#pName').addEventListener('change', () => { try { localStorage.setItem('da-title', $('#pName').value); } catch (e) { } });
 
 // ---------- Start
+try { if (localStorage.getItem('da-net') === '0') { S.showNet = false; $('#bNet').setAttribute('aria-pressed', 'false'); } } catch (e) { }
 try { const l = localStorage.getItem('da-len'); if (l) $('#barLen').value = l; const c = localStorage.getItem('da-col'); if (c) { $('#barColor').value = c; $('#barCustom').hidden = c !== 'custom'; } } catch (e) { }
 new ResizeObserver(resize).observe($('#stage'));
 resize(); setTool('pan'); refresh();
-window.__DA = S; window.__DAdbg = { toW, w2s, cal: () => CAL, cwh: () => [CW, CH], openCal, info, viewAt, draw, setRot, fitView, calFit, calDraw, projectJson, csv, geojson, resolveOnly, makeHGrid, pruneBlunders, pairResiduals, checkAutoBars, components2, terrainSolve: () => terrainSolve(), calGeom, camH, terrainModel, tieHeights, smoothHeights, scanImage, scanBars, detectBar, solve, applyT, async ground(id, u, v) { const m = imgById(id), r = await pointHeight(m, u, v), p = { i: id, u, v, h: r ? r.h : undefined, hs: r ? r.s : undefined }; return { P: ptG(p), h: r ? r.h : ptH(p).h, s: r ? r.s : NaN, n: r ? r.n : 0 }; } };
+window.__DA = S; window.__DAdbg = { ptDir, heightsIdle: () => !hBusy && !hq.length, queueHeights, toW, w2s, cal: () => CAL, cwh: () => [CW, CH], openCal, info, viewAt, draw, setRot, fitView, calFit, calDraw, projectJson, csv, geojson, resolveOnly, makeHGrid, pruneBlunders, pairResiduals, checkAutoBars, components2, terrainSolve: () => terrainSolve(), calGeom, camH, terrainModel, tieHeights, smoothHeights, scanImage, scanBars, detectBar, solve, applyT, async ground(id, u, v, dir) { const m = imgById(id), r = await pointHeight(m, u, v, dir), p = { i: id, u, v, h: r ? r.h : undefined, hs: r ? r.s : undefined }; return { P: ptG(p), h: r ? r.h : ptH(p).h, s: r ? r.s : NaN, n: r ? r.n : 0 }; } };
 }
 </script>
 </body>
