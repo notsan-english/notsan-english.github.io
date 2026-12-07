@@ -1815,12 +1815,14 @@ function hRaster() {
   if (S.hras && S.hras.key === key) return S.hras;
   let src = S.hpts;
   if (!window.__DAoldRas) {
-    const map = new Map(ims.map(m => [m.id, m])), top = (x, y) => { let best = null, bd = 1e18; const q = [x, y]; for (const m of ims) { if (!m.fp || !inPoly(q, m.fp)) continue; if (!S.seams) { best = m; continue; } const d = (m.c[0] - x) ** 2 + (m.c[1] - y) ** 2; if (d < bd) { bd = d; best = m; } } return best; };
-    const dsp = [];
+    const top = (x, y) => { let best = null, bd = 1e18; const q = [x, y]; for (const m of ims) { if (!m.fp || !inPoly(q, m.fp)) continue; if (!S.seams) { best = m; continue; } const d = (m.c[0] - x) ** 2 + (m.c[1] - y) ** 2; if (d < bd) { bd = d; best = m; } } return best; };
+    // alle Punkte (Bodenlage) in die Anzeige-Lage des dort sichtbaren Bilds umrechnen: X = Nadir + (Boden − Nadir) · H / (H − h)
+    const dsp = [], cam = new Map(ims.map(m => [m, camH(m, m.T)]));
+    const disp = (m, p) => { const H = cam.get(m); if (!(H > 0) || p.h > 0.9 * H) return null; const f = H / (H - p.h); return [m.T.tx + (p.x - m.T.tx) * f, m.T.ty + (p.y - m.T.ty) * f]; };
     for (const p of S.hraw || S.hpts) {
-      const pr = p.pr, A = pr && map.get(pr.a), B = pr && map.get(pr.b); if (!A || !B || !pr.P) continue;
-      const Pi = toW(A, pr.P[2 * p.k], pr.P[2 * p.k + 1]); if (top(Pi[0], Pi[1]) === A) dsp.push({ x: Pi[0], y: Pi[1], h: p.h });
-      const Pj = toW(B, pr.Q[2 * p.k], pr.Q[2 * p.k + 1]); if (top(Pj[0], Pj[1]) === B) dsp.push({ x: Pj[0], y: Pj[1], h: p.h });
+      let m = top(p.x, p.y); if (!m) continue; let X = disp(m, p); if (!X) continue;
+      const m2 = top(X[0], X[1]); if (m2 && m2 !== m) { const X2 = disp(m2, p); if (X2) X = X2; }
+      dsp.push({ x: X[0], y: X[1], h: p.h });
     }
     if (dsp.length >= 30) src = dsp;
   }
