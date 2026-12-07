@@ -2593,7 +2593,7 @@ async function makePlan(hi, title, onProg) {
     ctx.font = `400 ${14 * k}px Barlow,sans-serif`; ctx.fillStyle = '#5a636b';
     ctx.fillText(`${today()} · ${S.images.length} Luftbilder · ${q.on} Maßstab${q.on === 1 ? '' : 'funde'} (±${fmt(q.rel * 200, 2)} %) · Verknüpfung RMS ${Number.isFinite(q.rms) ? fmt(q.rms * 100, 1) + ' cm' : '–'}${q.nb > 1 ? ` · ${q.nb} Bildblöcke` : ''}${ll ? ` · Mitte ${fmt(ll[0], 6)}° N, ${fmt(ll[1], 6)}° O` : ''} · Bodenpixel ${fmt(p * 100, 1)} cm`, pad, H + 50 * k);
     drawScaleArrow(W - pad - 300 * k, H + 34 * k, k, p, 220 * k, rot);
-    if (S.netInfo) { const ni = S.netInfo; ctx.font = `400 ${12 * k}px Barlow,sans-serif`; ctx.fillStyle = '#5a636b'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`Netz ${fmt(ni.gs, ni.gs < 1 ? 1 : 0)} m${ni.ci ? ` · Höhenlinien alle ${fmt(ni.ci, ni.ci < 1 ? 2 : 0)} m (farbig: tief blau → hoch rot)` : ''}`, W - pad - 300 * k, H + 64 * k); }
+    if (S.netInfo) { const ni = S.netInfo; ctx.font = `400 ${12 * k}px Barlow,sans-serif`; ctx.fillStyle = '#5a636b'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(`Netz ${fmt(ni.gs, ni.gs < 1 ? 1 : 0)} m${ni.ci ? ` · Höhenlinien alle ${fmt(ni.ci, ni.ci < 1 ? 2 : 0)} m (farbig: tief blau → hoch rot)` : ''}`, W - pad, H + 66 * k); }
     // Tabelle
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     const ty = H + 86 * k, cols = [pad, pad + 26 * k, pad + 300 * k, pad + 420 * k, pad + 600 * k, pad + 740 * k];
