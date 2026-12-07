@@ -1490,24 +1490,22 @@ async function stereoHeight(A, u, v) {
 async function pointHeight(m, u, v, dir) {
   const r0 = await stereoHeight(m, u, v);
   if (dir && !window.__DAnoDir) {
-    const g = Math.max(1e-4, gsdOf(m)), at = t => stereoHeight(m, u + dir[0] * t / g, v + dir[1] * t / g), L = dir.len || 1e9;
-    const a = Math.min(0.25, 0.2 * L), ri = await at(a);
+    const g = Math.max(1e-4, gsdOf(m)), L = dir.len || 1e9, smp = async ts => { const o = []; for (const t of ts) { const r = await stereoHeight(m, u + dir[0] * t / g, v + dir[1] * t / g); if (r) o.push(r); } return o; };
+    const mid = rs => { if (!rs.length) return null; const hs = rs.map(r => r.h).sort((x, y) => x - y), h = hs.length % 2 ? hs[hs.length >> 1] : (hs[hs.length / 2 - 1] + hs[hs.length / 2]) / 2; return { h, s: Math.max(median(rs.map(r => r.s)) / Math.sqrt(rs.length), median(hs.map(x => Math.abs(x - h))) * 1.48) }; };
     const tol = (x, y) => Math.max(0.15, 2.5 * Math.hypot(x.s, y.s));
-    if (r0 && ri && Math.abs(r0.h - ri.h) <= tol(r0, ri)) return r0;
-    const ro = r0 && !ri ? await at(-a) : null;
-    if (r0 && !ri && (!ro || Math.abs(r0.h - ro.h) <= tol(r0, ro))) return r0;
-    // Kante: Fläche zur Innenseite
-    const ts = [0.5, 0.7].map(t => Math.min(t, 0.45 * L)).filter((t, k, arr) => t > a && arr.indexOf(t) === k), rs = [];
-    for (const t of ts) { const r = await at(t); if (r) rs.push(r); }
-    let rp = null;
-    if (rs.length === 2 && Math.abs(rs[0].h - rs[1].h) <= tol(rs[0], rs[1])) { const w0 = 1 / rs[0].s ** 2, w1 = 1 / rs[1].s ** 2; rp = { h: (w0 * rs[0].h + w1 * rs[1].h) / (w0 + w1), s: Math.max(Math.min(rs[0].s, rs[1].s), Math.abs(rs[0].h - rs[1].h) / 2) }; }
-    else if (rs.length) rp = rs.reduce((x, y) => x.s <= y.s ? x : y);
-    if (rp) {
-      if (r0 && Math.abs(r0.h - rp.h) <= tol(r0, rp)) return r0;
+    // unmittelbar innen (0,12 und 0,25 m): passt die Höhe am Punkt dazu, gilt sie
+    const near = mid(await smp([0.12, 0.25].map(t => Math.min(t, 0.2 * L))));
+    if (r0 && near && Math.abs(r0.h - near.h) <= tol(r0, near)) return r0;
+    if (r0 && !near) return r0;
+    // sonst: angrenzende Fläche mit Fenster ganz innen (0,5–0,8 m, höchstens bis knapp vor die Mitte der Messung)
+    const ts = [...new Set([0.5, 0.65, 0.8].map(t => +Math.min(t, 0.45 * L).toFixed(3)))].filter(t => t >= 0.3);
+    const far = mid(await smp(ts));
+    if (far) {
+      if (r0 && Math.abs(r0.h - far.h) <= tol(r0, far)) return r0;
       // Unsicherheit: auf geneigter Fläche weicht die Höhe 0,5 m weiter innen etwas ab
-      return { h: rp.h, s: Math.max(rp.s, 0.1), n: r0 ? r0.n : 0, edge: true };
+      return { h: far.h, s: Math.max(far.s, 0.1), n: r0 ? r0.n : 0, edge: true };
     }
-    if (ri && !r0) return { ...ri, s: Math.max(ri.s, 0.1), edge: true };
+    if (!r0 && near) return { h: near.h, s: Math.max(near.s, 0.1), n: 0, edge: true };
   }
   const r = r0; if (r) return r;
   const rp = 0.2 / Math.max(1e-4, gsdOf(m)), hs = [];
