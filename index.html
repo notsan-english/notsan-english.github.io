@@ -131,6 +131,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--red);bac
 .flip{font:700 clamp(26px,4vw,36px)/1.2 var(--disp);letter-spacing:-.02em;color:var(--red);margin:10px 0 4px}
 .kind{font-size:13px;color:var(--mute);font-weight:500}
 .hist td{font-variant-numeric:tabular-nums}
+.lesh{margin:22px 0 10px;font-size:17px;color:var(--mute);font-weight:600}
 .extiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.exnum{font:700 34px/1.1 var(--disp);letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:4px 0 2px}
 .exchart{position:relative;display:flex;align-items:flex-end;gap:2px;height:150px;margin-top:26px;border-bottom:1px solid var(--line)}
 .exref{position:absolute;left:0;right:0;border-top:1px dashed var(--quiet);pointer-events:none}
@@ -796,10 +797,16 @@ function timePanel(){
   <p class="muted small" style="margin:10px 0 0">Gezählt wird nur aktives Lernen: Antworten, Tippen, Umdrehen von Karten, Lesen der Themen mit Scrollen. Kommt 2 Minuten lang keine Lernaktion, wird die Zeit seit der letzten Aktion nicht gezählt. Mausbewegungen zählen nicht.</p></div>`}
 function vLernen(){
   const card=t=>`<button class="tc ${t.year==="now"?"now":""}" data-topic="${t.id}"><b>${esc(t.title)}</b><span class="muted small">Lesson ${t.lesson} · ${itemsOf(t.id).length} Aufgaben · ${mastery(t.id)} % sicher</span></button>`;
-  view(`${mixPanel()}<h2 style="margin-top:30px">Themen dieses Jahres <span class=tag>Schwerpunkt</span></h2><div class=cards>${TOPICS.filter(t=>t.year==="now").map(card).join("")}</div>
-  <h2 style="margin-top:34px">Letztes Jahr <span class="tag g">Wiederholen & Nachschlagen</span></h2><p class=muted style="margin-top:-6px">Grundlagen, auf die ${NOWL} aufbaut. Nutze sie als Stütze und wiederhole sie nebenbei.</p><div class=cards>${TOPICS.filter(t=>t.year==="old").map(card).join("")}</div>`)}
+  /* nach Lektionen gruppiert, aufsteigend */
+  const byLesson=y=>{const g=[];byLessonOrder(TOPICS.filter(t=>t.year===y)).forEach(t=>{const last=g[g.length-1];if(last&&last.l===t.lesson)last.ts.push(t);else g.push({l:t.lesson,ts:[t]})});
+    return g.map(x=>`<h3 class=lesh>Lesson ${esc(x.l)}</h3><div class=cards>${x.ts.map(card).join("")}</div>`).join("")};
+  view(`${mixPanel()}<h2 style="margin-top:30px">Themen dieses Jahres <span class=tag>Schwerpunkt</span></h2>${byLesson("now")}
+  <h2 style="margin-top:34px">Letztes Jahr <span class="tag g">Wiederholen & Nachschlagen</span></h2><p class=muted style="margin-top:-6px">Grundlagen, auf die ${NOWL} aufbaut. Nutze sie als Stütze und wiederhole sie nebenbei.</p>${byLesson("old")}`)}
+/* Sortierung nach Lektion: erste römische Zahl; „IV/V“ nach IV, übergreifende Bereiche wie „I–V“ ans Ende; sonst Reihenfolge wie bisher */
+function lessonKey(l){const m=String(l).match(/[IVX]+/g)||[],a=ROMAN[m[0]]||99,z=m.length>1?ROMAN[m[m.length-1]]||99:a;return [z-a>1?99:a,z]}
+function byLessonOrder(ts){return ts.map((t,i)=>({t,i,k:lessonKey(t.lesson)})).sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]||a.i-b.i).map(x=>x.t)}
 function mixSel(){const v=ls.get("met-mix");return new Set(Array.isArray(v)?v.filter(T):[])}
-function mixPanel(){const sel=mixSel(),grp=y=>TOPICS.filter(t=>t.year===y).map(t=>`<label class=ck><input type=checkbox name=mixt value="${t.id}" ${sel.has(t.id)?"checked":""}><span>${esc(t.short)} <span class="muted small">L ${t.lesson}</span></span></label>`).join("");
+function mixPanel(){const sel=mixSel(),grp=y=>byLessonOrder(TOPICS.filter(t=>t.year===y)).map(t=>`<label class=ck><input type=checkbox name=mixt value="${t.id}" ${sel.has(t.id)?"checked":""}><span>${esc(t.short)} <span class="muted small">L ${t.lesson}</span></span></label>`).join("");
   return `<div class=panel id=mix><h2 style="margin-top:0">Eigene Auswahl</h2><p class=muted style="margin-top:-6px">Hake Themen an und lerne sie gemischt.</p>
   <h3>Dieses Jahr</h3><div class=cks>${grp("now")}</div><h3 style="margin-top:12px">Letztes Jahr</h3><div class=cks>${grp("old")}</div>
   <div class=row style="margin-top:12px"><button class="btn alt" data-act=mixall data-y=now>Alle dieses Jahr</button><button class="btn alt" data-act=mixall data-y=old>Alle letztes Jahr</button><button class="btn alt" data-act=mixnone>Keine</button></div>
