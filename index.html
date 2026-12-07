@@ -114,6 +114,8 @@ h3{font:600 17px/1.3 var(--disp);letter-spacing:-.015em;margin:0 0 8px}
 .lage .pct{text-align:right;font:500 13px/1 var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
 .tag{display:inline-block;font:500 10.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:5px 7px;border-radius:6px;background:var(--redbg);color:var(--red);vertical-align:middle}
 .tag.g{background:var(--fill);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.tag.ok{background:var(--grnbg);color:var(--grn)}.up{color:var(--grn);font-weight:500}.down{color:var(--red);font-weight:500}
+.lkt td{vertical-align:middle;font-variant-numeric:tabular-nums}@media(max-width:600px){.lkt td:first-child{padding-bottom:4px}.lkt td:first-child::before{content:none}.lkt tr{gap:1px}}.lkt td:not(:first-child),.lkt th:not(:first-child){white-space:nowrap}
 /* ---------- Themenkarten ---------- */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .tc{border:0;border-radius:14px;padding:18px;cursor:pointer;background:var(--panel);text-align:left;color:var(--ink);font:inherit;font-size:14px;box-shadow:var(--sh2),var(--lift);transition:box-shadow .2s ease,transform .16s var(--ease-out)}
@@ -583,7 +585,7 @@ function mergeProgress(...xs){xs=xs.filter(x=>x&&typeof x==="object"&&!x.deleted
 /* ---------- Zurücksetzen ----------
    Jede Löschung wird als Eintrag in resets gespeichert ({a: Bereich, f/z: Zeitraum, at: Zeitpunkt, td: Lernzeit je Tag beim Löschen}).
    So bleibt sie wirksam, auch wenn ein anderes Gerät oder die Datenbank noch den alten Stand hat. */
-const isExamTest=t=>!!(t&&(t.ev||/^Kurzarbeit/.test(String(t.title))));
+const isExamTest=t=>!!(t&&(t.ev||t.lk||/^Kurzarbeit/.test(String(t.title))));
 /* Zeitpunkt der letzten Übung einer Aufgabe; ältere Einträge ohne Zeitstempel werden aus der fälligen Wiederholung geschätzt. */
 const itemT=r=>num(r.t)||(r.last===0?num(r.due)-6e5:num(r.due)-IV[Math.min(Math.max(num(r.b),0),6)]*DAY);
 const rsHas=(r,a)=>r.a==="all"||r.a===a;
@@ -840,9 +842,11 @@ function finish(){
   const pct=tot?Math.round(100*ok/tot):0;
   if(S.mode==="test"){
     const by={};res.forEach(r=>{by[r.it.t]=by[r.it.t]||[0,0];by[r.it.t][1]++;if(r.ok)by[r.it.t][0]++});
-    P.tests.unshift({d:Date.now(),title:S.title,ok,tot,by,lvl:S.lvl});P.tests=P.tests.slice(0,60);save();
+    const tr={d:Date.now(),title:S.title,ok,tot,by,lvl:S.lvl};
+    if(S.lk){const sec={};res.forEach(r=>{if(!r.it.sec)return;const a=sec[r.it.sec]=sec[r.it.sec]||[0,0];a[1]++;if(r.ok)a[0]++});Object.assign(tr,{lk:EXAM.v,kind:S.lk,sec})}
+    P.tests.unshift(tr);P.tests=P.tests.slice(0,60);save();
     const note=noteOf(pct);
-    view(`<div class=q><h2>${esc(S.title)} – Ergebnis</h2><div class=grid2 style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class=panel><div class=res style="color:${pct>=67?"var(--grn)":"var(--red)"}">${pct} %</div><p><b>${ok} von ${tot}</b> richtig · Richtwert Note <b>${note}</b></p><div class=row><button class=btn data-act=retest>Neuer Test</button><button class="btn alt" data-go="#wiederholen">Fehler wiederholen</button></div></div>
+    view(`<div class=q><h2>${esc(S.title)} – Ergebnis</h2><div class=grid2 style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class=panel><div class=res style="color:${pct>=67?"var(--grn)":"var(--red)"}">${pct} %</div><p><b>${ok} von ${tot}</b> richtig · Richtwert Note <b>${note}</b></p>${S.lk==="fix"?`<p class=muted style="margin-top:-6px">Lernerfolg: <b>${ok} von ${tot}</b> früheren Fehlern kannst du jetzt.</p>`:""}<div class=row>${S.lk?`<button class=btn data-go="#pruefung">Zum Prüfungsmodus</button>`:`<button class=btn data-act=retest>Neuer Test</button>`}<button class="btn alt" data-go="#wiederholen">Fehler wiederholen</button></div></div>
     <div class=panel><h3>Nach Thema</h3>${Object.entries(by).map(([k,v])=>`<div class=row style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(T(k).short)}</span><b>${v[0]}/${v[1]}</b></div>`).join("")}</div></div>
     <h3 style="margin-top:26px">Deine Fehler</h3>${res.filter(r=>!r.ok).map(r=>`<div class="fb bad"><div>${esc(r.it.k==="vtype"?r.it.de:r.it.q||r.it.en||"")}</div><div class=small>Deine Antwort: ${esc(r.given||"–")} · Richtig: <b>${esc(r.it.k==="gap"?r.it.a.split("/")[0]:r.it.k==="vtype"?r.it.en:r.it.right)}</b></div></div>`).join("")||"<p>Keine Fehler. Stark!</p>"}</div>`);
     S.lastTest=S.scope;
@@ -962,7 +966,47 @@ function vPruefung(){setNav("#test");
   <div class=panel><h3>Schwierigkeitsgrad</h3>${LVL.map((l,i)=>`<label class=ck style="padding:7px 0"><input type=radio name=exlvl value=${i+1}><span><b>${l.name}</b><br><span class="muted small">${esc(l.exam)}</span></span></label>`).join("")}
   <h3 style="margin-top:14px">Zeit</h3><select id=extm><option value=25>25 Minuten (wie in der Kurzarbeit)</option><option value=20>20 Minuten</option><option value=30>30 Minuten</option><option value=45>45 Minuten</option><option value=0>ohne Zeitlimit</option></select>
   <button class="btn y" data-act=exstart style="margin-top:12px;width:100%">Prüfung starten</button><p class="muted small" id=exmsg style="margin:8px 0 0"></p></div></div>
+  ${lkSection()}
   <h2 style="margin-top:34px">Dein Fortschritt im Prüfungsmodus</h2>${examOverview(hist)}`)}
+/* ---------- Lernerfolgskontrolle im Prüfungsmodus ----------
+   Kurz-Check: 15 automatisch ausgewertete Fragen aus den gewählten Teilen (ohne Zeitlimit).
+   Fehler-Check: fragt die Fehler aus den Probe-Kurzarbeiten noch einmal ab.
+   Ein Fehler gilt als behoben, sobald die Aufgabe danach richtig beantwortet wurde (egal wo).
+   Ergebnisse werden wie Tests gespeichert, mit lk = Prüfungsinhalt-Version und kind = "check" oder "fix". */
+const partOf=id=>EXAM.parts.find(p=>p.id===id);
+function toTmc(i){let other=shuf(ITEMS.filter(x=>x.k==="trans"&&x.t===i.t&&x.id!==i.id)).slice(0,3).map(x=>x.en);
+  if(other.length<3)other=other.concat(shuf(ITEMS.filter(x=>x.k==="trans"&&x.id!==i.id&&!other.includes(x.en))).slice(0,3-other.length).map(x=>x.en));
+  return {...i,k:"tmc",q:"„"+i.de+"“",right:i.en,opts:shuf([i.en,...other])}}
+/* Ältere Prüfungen speichern nur den Fragetext: daraus die Aufgabe wiederfinden */
+function badId(b){if(b.id)return b.id;const p=partOf(b.s);if(!p||!b.q)return null;
+  const hit=ITEMS.find(i=>p.topics.includes(i.t)&&[i.q,i.de,i.en,i.de&&"„"+i.de+"“"].some(s=>s!=null&&String(s).slice(0,110)===b.q));return hit?hit.id:null}
+function examMistakes(){const seen=new Map();
+  P.tests.filter(x=>x&&x.ev===EXAM.v&&Array.isArray(x.bad)).forEach(x=>x.bad.forEach(b=>{const id=badId(b);if(!id||seen.has(id))return;const it=ITEMS.find(i=>i.id===id);if(it)seen.set(id,{it,s:b.s,d:num(x.d)})}));
+  return [...seen.values()].map(m=>{const r=rec(m.it.id);return {...m,fixed:!!(r&&r.last===1&&num(r.t)>m.d)}})}
+function buildCheck(pids){const used=new Set(),out=[];
+  const pools=EXAM.parts.filter(p=>pids.includes(p.id)).map(p=>freshSort(ITEMS.filter(i=>p.topics.includes(i.t)&&i.k!=="gcs")).map(i=>({...i,sec:p.id})));
+  let k=0;while(out.length<15&&pools.some(x=>x.length)){const pl=pools[k++%pools.length];while(pl.length){const i=pl.shift();if(!used.has(i.id)){used.add(i.id);out.push(i);break}}}
+  return shuf(out).map(i=>i.k==="trans"?toTmc(i):i)}
+function lkSection(){
+  const pc=a=>a&&a[1]?Math.round(100*a[0]/a[1]):null,dt=d=>new Date(d).toLocaleDateString("de-DE",{day:"numeric",month:"numeric"});
+  const res=P.tests.filter(x=>x&&x.sec&&(x.ev===EXAM.v||(x.lk===EXAM.v&&x.kind==="check"))).slice().reverse();
+  const checks=P.tests.filter(x=>x&&x.lk===EXAM.v&&x.kind==="check"),lastC=checks[0];
+  const ms=examMistakes(),open=ms.filter(m=>!m.fixed),nFix=ms.length-open.length;
+  const check=`<div class=panel><h3>Kurz-Check · 15 Fragen</h3><p class=muted style="margin:0 0 12px">Gemischt aus den oben ausgewählten Teilen, ohne Zeitlimit, automatisch ausgewertet. Übersetzungen kommen als Auswahl. Den Schwierigkeitsgrad wählst du beim Start.</p>
+    ${lastC?`<p class=small style="margin:0 0 12px">Letzter Kurz-Check: <b>${pc([lastC.ok,lastC.tot])} %</b> · Note ${noteOf(pc([lastC.ok,lastC.tot]))} · ${dt(lastC.d)}${checks.length>1?` · ${checks.length} Kurz-Checks insgesamt`:""}</p>`:""}
+    <button class="btn y" data-act=lkcheck>Kurz-Check starten</button><p class="muted small" id=lkmsg style="margin:8px 0 0"></p></div>`;
+  const fix=`<div class=panel><h3>Fehler-Check</h3>${ms.length?`<p class=muted style="margin:0 0 12px">Kannst du deine Fehler aus den Probe-Kurzarbeiten inzwischen? Ein Fehler ist behoben, sobald du die Aufgabe danach richtig beantwortest, hier, beim Lernen oder in einer späteren Prüfung.</p>
+    <div class=exnum>${nFix} / ${ms.length}</div><div class="muted small">Fehler behoben</div><div class=prog style="margin:10px 0 14px"><i style="width:${100*nFix/ms.length}%;background:var(--grn)"></i></div>
+    <button class="btn y" data-act=lkfix>${open.length?`Offene Fehler prüfen (${Math.min(open.length,15)})`:"Alle Fehler noch einmal prüfen"}</button>`
+    :`<p class=muted style="margin:0">Noch keine Fehler aus Probe-Kurzarbeiten gespeichert. Nach deiner nächsten Prüfung kannst du hier testen, ob du deine Fehler inzwischen kannst.</p>`}</div>`;
+  const rows=EXAM.parts.map(p=>{const vs=res.filter(x=>x.sec[p.id]&&x.sec[p.id][1]).map(x=>pc(x.sec[p.id])),lern=Math.round(p.topics.reduce((a,t)=>a+mastery(t),0)/p.topics.length);
+    const first=vs.length?vs[0]:null,now=vs.length?vs[vs.length-1]:null,dl=vs.length>1?now-first:null;
+    const st=now==null?["g","noch offen"]:now>=80?["ok","sitzt"]:now>=60?["g","fast"]:["","üben"];
+    return `<tr><td data-l="Teil"><span><b>Teil ${p.id}</b> · ${esc(p.name)}</span></td><td data-l="Gelernt"><span><span class=mbar><i style="width:${Math.max(lern,2)}%"></i></span> ${lern} %</span></td><td data-l="Erstes">${first==null?"–":first+" %"}</td><td data-l="Aktuell"><b>${now==null?"–":now+" %"}</b></td><td data-l="Veränderung">${dl==null?"–":dl>0?`<span class=up>▲ ${dl}</span>`:dl<0?`<span class=down>▼ ${-dl}</span>`:"± 0"}</td><td data-l="Stand"><span><span class="tag ${st[0]}">${st[1]}</span>${now!=null&&now<80?` <a href="#thema-${p.topics[0]}" class=small style="color:var(--red)">üben</a>`:""}</span></td></tr>`}).join("");
+  return `<h2 style="margin-top:34px">Lernerfolgskontrolle</h2><p class=muted style="margin-top:-6px">Zwischen den Probe-Kurzarbeiten: Sitzt der Stoff? Und kannst du inzwischen, was du falsch hattest?</p>
+  <div class=grid2 style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:16px">${check}${fix}</div>
+  <div class=panel style="margin-top:16px"><h3>Lernstand pro Teil</h3><p class="muted small" style="margin:-4px 0 8px">Gelernt: Stand deiner Karten beim Lernen. Erstes und Aktuell: Ergebnisse aus Probe-Kurzarbeiten und Kurz-Checks. Ab 80 % sitzt ein Teil.</p>
+  <div class=scroll><table class="stack lkt"><thead><tr><th>Teil</th><th>Gelernt</th><th>Erstes</th><th>Aktuell</th><th>Veränderung</th><th>Stand</th></tr></thead><tbody>${rows}</tbody></table></div></div>`}
 function examOverview(hist){
   if(!hist.length)return `<p class=muted style="margin-top:-6px">Noch keine Probe-Kurzarbeit zu ${esc(EXAM.lesson)} gemacht. Nach jeder Prüfung siehst du hier deinen Verlauf, deine Stärken und Schwächen pro Teil und alle Fehler.</p>`;
   const pc=x=>x.tot?Math.round(100*x.ok/x.tot):0,last=hist[0],prev=hist[1],best=hist.reduce((a,x)=>pc(x)>pc(a)?x:a),n5=hist.slice(0,5),avg=Math.round(n5.reduce((a,x)=>a+pc(x),0)/n5.length);
@@ -1010,7 +1054,7 @@ function examResult(){let pts=0,max=0;const sec={},by={},bad=[];
   const qOf=it=>it.k==="vtype"?it.de:it.k==="trans"?it.de:it.q,rOf=it=>it.k==="vtype"?it.en:it.k==="gap"?it.a.split("/")[0]:it.k==="trans"?it.en:it.right;
   /* Fehler werden für die Prüfungsübersicht mitgespeichert (gekürzt, nur bei den letzten 10 Prüfungen, damit das Konto klein bleibt) */
   const cut=(x,n)=>String(x==null?"":x).slice(0,n);
-  const rec={d:Date.now(),title:S.title,ok:pts,tot:max,by,lvl:S.lvl,ev:EXAM.v,note,min:used,sec,bad:bad.slice(0,20).map(({x,p,mx})=>({s:x.it.sec,q:cut(qOf(x.it),110),r:cut(rOf(x.it),110),g:x.answered?cut(x.given,110):null,p,mx}))};
+  const rec={d:Date.now(),title:S.title,ok:pts,tot:max,by,lvl:S.lvl,ev:EXAM.v,note,min:used,sec,bad:bad.slice(0,20).map(({x,p,mx})=>({id:x.it.id,s:x.it.sec,q:cut(qOf(x.it),110),r:cut(rOf(x.it),110),g:x.answered?cut(x.given,110):null,p,mx}))};
   let nEx=0;P.tests=[rec,...P.tests.map(t=>t&&t.ev&&t.bad&&++nEx>=10?(({bad,...r})=>r)(t):t)].slice(0,60);save();
   const rows=o=>Object.entries(o).map(([k,v])=>`<div class=row style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(k)}</span><b>${v[0]} / ${v[1]}</b></div>`).join("");
   view(`<div class=q><h2>${esc(S.title)} – Ergebnis</h2>${S.timeUp?`<div class="fb bad" style="margin-bottom:12px">Die Zeit ist abgelaufen. Nicht beantwortete Aufgaben zählen 0 Punkte.</div>`:""}
@@ -1057,7 +1101,7 @@ function closeOv(o){if(!o||o.classList.contains("out"))return;o.classList.add("o
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const l=$("#lvlov"),r=$("#rsov");if(l){pendTest=null;l.remove()}if(r)r.remove()});
 /* Vor jedem Test den Schwierigkeitsgrad wählen */
 let pendTest=null;
-const RS_AREAS=[{id:"learn",name:"Lernstand (Lernen & Wiederholen)",desc:"Stufen der Kärtchen, fällige Wiederholungen, richtig/falsch je Aufgabe"},{id:"exam",name:"Prüfungsmodus",desc:"Probe-Kurzarbeiten mit Punkten und Fehlern"},{id:"test",name:"Tests",desc:"Ergebnisse der normalen Tests"},{id:"time",name:"Lernzeit",desc:"gezählte Lernminuten"},{id:"all",name:"Alles",desc:"alle vier Bereiche zusammen"}];
+const RS_AREAS=[{id:"learn",name:"Lernstand (Lernen & Wiederholen)",desc:"Stufen der Kärtchen, fällige Wiederholungen, richtig/falsch je Aufgabe"},{id:"exam",name:"Prüfungsmodus",desc:"Probe-Kurzarbeiten mit Punkten und Fehlern, Kurz-Checks und Fehler-Checks"},{id:"test",name:"Tests",desc:"Ergebnisse der normalen Tests"},{id:"time",name:"Lernzeit",desc:"gezählte Lernminuten"},{id:"all",name:"Alles",desc:"alle vier Bereiche zusammen"}];
 const RS_RANGES=[{id:"today",name:"Heute"},{id:"yday",name:"Gestern"},{id:"week",name:"Letzte Woche",sub:"die letzten 7 Tage"},{id:"month",name:"Letzter Monat",sub:"die letzten 30 Tage"},{id:"year",name:"Letztes Jahr",sub:"die letzten 12 Monate"},{id:"all",name:"Gesamt",sub:"alles, egal wann"}];
 function drawRsBtn(){const b=$("#rsbtn");if(b)b.hidden=!me||location.hash==="#session"}
 function rsRange(id,now){const d=new Date(now);d.setHours(0,0,0,0);const back=n=>{const x=new Date(d);x.setDate(x.getDate()-n);return x.getTime()};
@@ -1071,7 +1115,7 @@ function rsPreview(area,range){const r=rsMake(area,range),c=JSON.parse(JSON.stri
   const t0=timeOf(c).total,n0=Object.keys(c.items).length,ex0=c.tests.filter(isExamTest).length,te0=c.tests.length-ex0;
   c.resets=[...c.resets,r];applyResets(c);const ex1=c.tests.filter(isExamTest).length;
   return {r,items:n0-Object.keys(c.items).length,exams:ex0-ex1,tests:te0-(c.tests.length-ex1),secs:Math.max(0,t0-timeOf(c).total)}}
-function rsText(pv){const pl=(n,a,b)=>n+" "+(n===1?a:b);return [pv.items&&pl(pv.items,"Aufgabe im Lernstand","Aufgaben im Lernstand"),pv.exams&&pl(pv.exams,"Probe-Kurzarbeit","Probe-Kurzarbeiten"),pv.tests&&pl(pv.tests,"Test","Tests"),pv.secs>=1&&fmtDur(pv.secs)+" Lernzeit"].filter(Boolean).join(" · ")}
+function rsText(pv){const pl=(n,a,b)=>n+" "+(n===1?a:b);return [pv.items&&pl(pv.items,"Aufgabe im Lernstand","Aufgaben im Lernstand"),pv.exams&&pl(pv.exams,"Ergebnis im Prüfungsmodus","Ergebnisse im Prüfungsmodus"),pv.tests&&pl(pv.tests,"Test","Tests"),pv.secs>=1&&fmtDur(pv.secs)+" Lernzeit"].filter(Boolean).join(" · ")}
 let rsSel={};
 function rsOpen(){commit();rsSel={};$("#rsov")?.remove();const ov=document.createElement("div");ov.id="rsov";
   ov.addEventListener("click",e=>{if(e.target===ov)closeOv(ov)});ov.addEventListener("change",rsUpdate);ov.addEventListener("input",rsUpdate);
@@ -1148,6 +1192,10 @@ document.addEventListener("click",e=>{
   else if(a==="lvlno"){pendTest=null;closeOv($("#lvlov"))}
   else if(a==="retest"){location.hash="#test"}
   else if(a==="exstart")startExam();
+  else if(a==="lkcheck"){const pids=[...document.querySelectorAll("input[name=ext]:checked")].map(x=>x.value);if(!pids.length){$("#lkmsg").textContent="Wähle oben mindestens einen Teil aus.";return}
+    askLevel(l=>{startSession("Kurz-Check · "+EXAM.lesson+" · "+LVL[l-1].name,buildCheck(pids),"test",l);if(S)S.lk="check"})}
+  else if(a==="lkfix"){const ms=examMistakes(),open=ms.filter(m=>!m.fixed),src=(open.length?open:ms).slice(0,15);
+    askLevel(l=>{startSession("Fehler-Check · "+EXAM.lesson+" · "+LVL[l-1].name,shuf(src.map(m=>{const i={...m.it,sec:m.s};return i.k==="trans"?toTmc(i):i})),"test",l);if(S)S.lk="fix"})}
   else if(a==="exnext"){if(!S||S.done)return;S.res.push({it,ok:false,given:$("#trin").value.trim()});next()}
   else if(a==="exrate")examRate();
   else if(a==="savenow"){if(me){clearTimeout(saveTimer);if(!dbOK)syncFromDb();else pushDb();drawSave()}}
