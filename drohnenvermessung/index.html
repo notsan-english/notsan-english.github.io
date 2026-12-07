@@ -1213,7 +1213,8 @@ function crossCheckAutoBars() {
       }
       mates += hit; other += near && !hit ? 1 : 0;
     }
-    if (vis >= 2 && !mates) bad.push([c, other ? 'in den Nachbarbildern anders lang' : 'in den Nachbarbildern nicht wiedergefunden']);
+    // ein flach liegender, kräftig gefärbter Maßstab wird in fast jedem Bild gefunden, das ihn zeigt
+    if (vis >= 2 && mates < Math.max(1, 0.5 * vis)) bad.push([c, other > mates ? 'in den Nachbarbildern anders lang' : 'in den Nachbarbildern nur teilweise wiedergefunden']);
   }
   for (const [c, why] of bad) { c.on = false; c.reject = why; }
   // fast sicher kein Maßstab: nicht in der Liste behalten
@@ -1610,7 +1611,7 @@ async function evaluate() {
       const nob = blocks().filter(b => !b.bar);
       if (nob.length && blocks().length > 1) showAlert(`${nob.length} Bildblock${nob.length > 1 ? 'e' : ''} (${nob.reduce((a, b) => a + b.ids.length, 0)} Bilder, von anderer Stelle aufgenommen) ${nob.length > 1 ? 'haben' : 'hat'} keine Bildüberlappung mit einem Maßstab. Dort wird der Maßstab nur über die Flughöhe übertragen, die Lage kommt aus den GPS-Koordinaten. Für volle Genauigkeit den Maßstab in einem dieser Bilder von Hand einzeichnen.`, 'Maßstab fehlt in einem Bildblock');
     }
-    toast(nb ? `${nb} Maßstab${nb > 1 ? 'funde' : 'fund'} registriert, ${S.pairs.filter(p => !p.off).length} Bildpaare verknüpft.` : noBar ? 'Bilder zusammengerechnet – Maßstab bitte von Hand einzeichnen (Werkzeug „Maßstab“, M).' : 'Kein Maßstab gefunden – bitte von Hand einzeichnen (Werkzeug „Maßstab“, M).', 7000);
+    toast(nb ? `${nb} Maßstab${nb > 1 ? 'funde' : 'fund'} registriert, ${S.pairs.filter(p => !p.off).length} Bildpaare verknüpft.${S.calibs.some(c => c.on && c.method.startsWith('auto')) ? ' Bitte die automatisch gefundenen Maßstäbe in der Liste (Vorschaubilder) prüfen.' : ''}` : noBar ? 'Bilder zusammengerechnet – Maßstab bitte von Hand einzeichnen (Werkzeug „Maßstab“, M).' : 'Kein Maßstab gefunden – bitte von Hand einzeichnen (Werkzeug „Maßstab“, M).', 7000);
   } catch (e) { console.error(e); toast('Fehler bei der Auswertung: ' + (e.message || e), 8000); }
   S.busy = false; setProg(null); refresh(); draw();
 }

@@ -7,12 +7,12 @@ Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im
 ## Ablauf
 
 1. **Bilder**: JPEG-Fotos ablegen. Gelesen werden aus EXIF und DJI-XMP: GPS (Breite/Länge), relative Flughöhe, Gimbal-Neigung und -Richtung, Brennweite.
-2. **Maßstab**: Die tatsächliche Länge des farbigen Maßstabs eingeben (Pflicht), optional die Farbe wählen.
+2. **Maßstab**: Die tatsächliche Länge des farbigen Maßstabs eingeben (Pflicht), optional die Farbe wählen. Liegt kein farbiger Maßstab im Bild, unter „Farbe“ **„Kein farbiger Maßstab (nur von Hand)“** wählen: Dann wird nicht gesucht (sonst können farbige Streifen, rostige Bleche oder Pflaster fälschlich als Maßstab erkannt werden), und eine bekannte Länge wird von Hand eingezeichnet.
 3. **Auswerten**:
-   - In jedem Bild wird der Maßstab automatisch gesucht: farbige, lange, gerade Objekte (auch gestreift), deren Länge zur erwarteten Pixellänge aus Flughöhe und Brennweite passt. Jeder Fund wird in voller Auflösung nachgemessen. Am Bildrand abgeschnittene Funde werden verworfen.
+   - In jedem Bild wird der Maßstab automatisch gesucht: farbige, lange, gerade Objekte (auch gestreift), deren Länge zur erwarteten Pixellänge aus Flughöhe und Brennweite passt. Jeder Fund wird in voller Auflösung nachgemessen; Funde, die sich dort nicht bestätigen, werden verworfen, ebenso am Bildrand abgeschnittene. Ein Fund zählt nur, wenn er in den überlappenden Nachbarbildern an derselben Stelle gleich lang wieder erscheint. Die gefundenen Maßstäbe stehen mit Vorschaubild in der Liste: bitte kurz prüfen.
    - Wird kein Maßstab gefunden, erscheint eine Meldung mit „Maßstab manuell setzen“: den Maßstab im Luftbild von Hand einzeichnen (Linie vom Anfang bis zum Ende ziehen, Werkzeug „Maßstab“, Taste M), danach in der Vollauflösung die Enden genau setzen. Der eingezeichnete Maßstab wird genauso in die Berechnung übernommen.
    - Bildmerkmale (ORB) werden zwischen überlappenden Bildern verknüpft. Gesucht wird zuerst gezielt in der Nähe der GPS-Lage (robust bei sich wiederholenden Mustern wie Reihenhäusern, Solarfeldern, Parkplätzen), sonst frei im ganzen Bild. Grobe Fehlverknüpfungen werden schrittweise einzeln entfernt, ohne den Bildverbund zu trennen; danach werden noch fehlende Überlappungen an der berechneten Lage nachverknüpft. Fotos von verschiedenen Standorten werden über ihre GPS-Koordinaten zueinander gelegt; jeder Bildblock wird über seinen eigenen Maßstab kalibriert.
-   - **Gelände**: Höhenunterschiede werden automatisch aus der Parallaxe zwischen überlappenden Bildern erkannt. Bildlagen und ein Höhenraster werden gemeinsam ausgeglichen (Bezug: Höhe der Maßstäbe). Die Höhe beider Maßstabsenden wird per Stereo-Korrelation gemessen.
+   - **Gelände**: Höhenunterschiede werden automatisch aus der Parallaxe zwischen überlappenden Bildern erkannt. Bildlagen und ein Höhenraster werden gemeinsam ausgeglichen (Bezug: mittlere Höhe der Maßstäbe). Die Höhe beider Maßstabsenden wird per Stereo-Korrelation gemessen und nach jeder Änderung (neuer Maßstab, Maßstab aus/an) neu bestimmt. Maßstäbe dürfen in verschiedenen Höhen liegen (Boden, Garagendach, Hausdach).
 4. **Messen** (erst möglich, wenn ein Maßstab registriert ist): Strecke, Polylinie, Fläche in m² mit Umfang, Punkt mit Koordinaten.
    - An jedem Messpunkt wird die Höhe per Stereo-Korrelation in den Nachbarbildern bestimmt und der Höhenversatz herausgerechnet.
    - Strecken und Flächen sind waagerecht (wie im Lageplan); zusätzlich werden Höhenunterschied und Schräglänge angezeigt.
@@ -33,6 +33,12 @@ Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im
 - Gemessen wird immer in dem Foto, das an der Klickstelle in der Karte zu sehen ist. Erst wenn die Höhen der Messpunkte berechnet sind (wenige Sekunden), ist der Wert endgültig.
 - An Dachkanten und auf PV-Modulreihen (sich wiederholendes Muster) kann die Stereo-Höhe eines einzelnen Punkts um einige Dezimeter danebenliegen. Kurze Strecken (1–2 m) weichen dann um einige Prozent ab. Bei längeren Strecken fällt das kaum ins Gewicht.
 - Mit Original-Fotos (mit GPS und Flughöhe) sind Lage und Höhen deutlich stabiler.
+
+## Niedrige Flughöhe und hohe Gebäude
+
+- Getestet mit 37 Original-Fotos einer DJI Mini 5 Pro (4096 × 3072 px, 20 m Flughöhe, Dächer bis ca. 7 m hoch) und sechs PV-Modulkanten (1,134 m) als Maßstab auf Schuppen- und Hausdach: Prüfkanten (1,134 m und 1,762 m) weichen überwiegend um 0–1,5 % ab (0–2,6 cm).
+- Bei so geringer Flughöhe sind Dächer im Verhältnis sehr hoch (ein 7-m-Dach ist der Kamera ein Drittel näher als der Boden). Maßstäbe und Messungen auf verschiedenen Höhen werden über die Stereo-Höhen umgerechnet; einzelne Punkte an Dachkanten können dabei um einige Dezimeter danebenliegen (dann weicht eine kurze Strecke um bis zu ~10 % ab). Messpunkte daher möglichst nicht direkt auf die Dachkante setzen, sondern auf gut strukturierte Flächen daneben, und kurze Strecken in einem zweiten Foto gegenprüfen.
+- Mehr Flughöhe (30–50 m) verringert diesen Effekt deutlich.
 
 ## Projekte speichern
 
