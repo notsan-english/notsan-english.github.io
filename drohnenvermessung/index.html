@@ -1811,11 +1811,23 @@ function hRaster() {
   if (S.hras && S.hras.ver === S.hver) return S.hras;
   let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
   for (const p of S.hpts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
-  const cs = Math.max(0.4, Math.max(x1 - x0, y1 - y0) / 260), nx = Math.ceil((x1 - x0) / cs) + 1, ny = Math.ceil((y1 - y0) / cs) + 1, H = new Float32Array(nx * ny).fill(NaN);
+  const cs = Math.max(0.4, Math.max(x1 - x0, y1 - y0) / 260), nx = Math.ceil((x1 - x0) / cs) + 1, ny = Math.ceil((y1 - y0) / cs) + 1, H0 = new Float32Array(nx * ny).fill(NaN);
+  // fein: Median der Einzelhöhen im Umkreis von 0,8 m (bei dichten Verknüpfungspunkten bleiben Dachflächen und
+  // Kanten erhalten); wo zu wenige Punkte liegen, das geglättete Modell
+  const rf = Math.max(0.8, 1.5 * cs), Gf = window.__DAoldRas ? null : hGrid(S.hpts, rf);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const X = x0 + (i + 0.5) * cs, Y = y0 + (j + 0.5) * cs, nb = hNear(S.hgrid, X, Y, Math.max(3, 2.5 * cs)); if (nb.length < 2) continue;
+    const X = x0 + (i + 0.5) * cs, Y = y0 + (j + 0.5) * cs;
+    if (Gf) { const nf = hNear(Gf, X, Y, rf); if (nf.length >= 8) { H0[j * nx + i] = median(nf.map(q => q.h)); continue; } }
+    const nb = hNear(S.hgrid, X, Y, Math.max(3, 2.5 * cs)); if (nb.length < 2) continue;
     let sw = 0, sh = 0; for (const q of nb) { const w = 1 / ((q.x - X) ** 2 + (q.y - Y) ** 2 + 0.3); sw += w; sh += w * q.hs; }
-    H[j * nx + i] = sh / sw;
+    H0[j * nx + i] = sh / sw;
+  }
+  // leicht nachglätten (3 × 3), damit Höhenlinien nicht ausfransen
+  const H = Gf ? new Float32Array(nx * ny).fill(NaN) : H0;
+  if (Gf) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (H0[j * nx + i] !== H0[j * nx + i]) continue; let s = 0, n = 0;
+    for (let b = Math.max(0, j - 1); b <= Math.min(ny - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(nx - 1, i + 1); a++) { const h = H0[b * nx + a]; if (h === h) { s += h; n++; } }
+    H[j * nx + i] = s / n;
   }
   return S.hras = { x0, y0, cs, nx, ny, H, ver: S.hver, iso: null };
 }
@@ -2992,7 +3004,7 @@ try { if (localStorage.getItem('da-net') === '0') { S.showNet = false; $('#bNet'
 try { const l = localStorage.getItem('da-len'); if (l) $('#barLen').value = l; const c = localStorage.getItem('da-col'); if (c) { $('#barColor').value = c; $('#barCustom').hidden = c !== 'custom'; } } catch (e) { }
 new ResizeObserver(resize).observe($('#stage'));
 resize(); setTool('pan'); refresh();
-window.__DA = S; window.__DAdbg = { stereoHeight, pointHeight, gsdOf, ptDir, heightsIdle: () => !hBusy && !hq.length, queueHeights, toW, w2s, cal: () => CAL, cwh: () => [CW, CH], openCal, info, viewAt, draw, setRot, fitView, calFit, calDraw, projectJson, csv, geojson, resolveOnly, makeHGrid, pruneBlunders, pairResiduals, checkAutoBars, components2, terrainSolve: () => terrainSolve(), calGeom, camH, terrainModel, tieHeights, smoothHeights, scanImage, scanBars, detectBar, solve, applyT, async ground(id, u, v, dir) { const m = imgById(id), r = await pointHeight(m, u, v, dir), p = { i: id, u, v, h: r ? r.h : undefined, hs: r ? r.s : undefined }; return { P: ptG(p), h: r ? r.h : ptH(p).h, s: r ? r.s : NaN, n: r ? r.n : 0 }; } };
+window.__DA = S; window.__DAdbg = { makePlan, render, stereoHeight, pointHeight, gsdOf, ptDir, heightsIdle: () => !hBusy && !hq.length, queueHeights, toW, w2s, cal: () => CAL, cwh: () => [CW, CH], openCal, info, viewAt, draw, setRot, fitView, calFit, calDraw, projectJson, csv, geojson, resolveOnly, makeHGrid, pruneBlunders, pairResiduals, checkAutoBars, components2, terrainSolve: () => terrainSolve(), calGeom, camH, terrainModel, tieHeights, smoothHeights, scanImage, scanBars, detectBar, solve, applyT, async ground(id, u, v, dir) { const m = imgById(id), r = await pointHeight(m, u, v, dir), p = { i: id, u, v, h: r ? r.h : undefined, hs: r ? r.s : undefined }; return { P: ptG(p), h: r ? r.h : ptH(p).h, s: r ? r.s : NaN, n: r ? r.n : 0 }; } };
 }
 </script>
 </body>
