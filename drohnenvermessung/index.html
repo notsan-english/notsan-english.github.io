@@ -1485,7 +1485,8 @@ async function stereoHeight(A, u, v) {
 // Stereo-Höhe springt dann auf die falsche Fläche oder mischt beide. Messpunkte liegen meist am Rand des gemessenen
 // Objekts (Richtung = Innenseite der Messung). Daher die angrenzende Fläche mit Fenstern ganz auf ihr messen
 // (0,5 / 0,75 / 1,0 m nach innen, höchstens bis knapp vor die Mitte der Messung) und als Gerade auf den Punkt
-// fortsetzen (geneigte Dachflächen). Passt die Höhe am Punkt dazu, gilt sie; sonst die fortgesetzte Flächenhöhe.
+// fortsetzen (geneigte Dachflächen). Passt die Höhe am Punkt dazu oder setzt sie sich nach außen fort, gilt sie;
+// sonst (Punkt auf einem Höhensprung) die fortgesetzte Flächenhöhe.
 async function pointHeight(m, u, v, dir) {
   const r0 = await stereoHeight(m, u, v);
   if (dir && !window.__DAnoDir) {
@@ -1500,9 +1501,13 @@ async function pointHeight(m, u, v, dir) {
       if (res <= 0.08 && Math.abs(b) <= 1.2) f = { h: a0, s: Math.max(0.08, Math.hypot(median(rs.map(r => r.s)), res) * Math.sqrt(1 / n + mt * mt / stt)) };
     }
     if (!f && rs.length >= 2 && Math.abs(rs[0].h - rs[1].h) <= Math.max(0.15, 2.5 * Math.hypot(rs[0].s, rs[1].s))) f = { h: (rs[0].h + rs[1].h) / 2, s: Math.max(0.1, Math.abs(rs[0].h - rs[1].h) / 2) };
-    if (!f && rs.length) f = { h: rs[0].h, s: Math.max(0.12, rs[0].s) };
+    if (!f && rs.length && !r0) f = { h: rs[0].h, s: Math.max(0.12, rs[0].s) };
     if (f) {
-      if (r0 && Math.abs(r0.h - f.h) <= Math.max(0.15, 2.5 * Math.hypot(r0.s, f.s))) return r0;
+      const tl = (x, y) => Math.max(0.15, 2.5 * Math.hypot(x.s, y.s));
+      if (r0 && Math.abs(r0.h - f.h) <= tl(r0, f)) return r0;
+      // setzt sich die Höhe am Punkt nach außen fort, liegt er auf einer zusammenhängenden Fläche (die Fläche innen ist
+      // dann eine Stufe, z. B. die nächste Modulreihe): Höhe am Punkt gilt
+      if (r0) { const ro = await stereoHeight(m, u - dir[0] * 0.3 / g, v - dir[1] * 0.3 / g); if (ro && Math.abs(ro.h - r0.h) <= tl(r0, ro)) return r0; }
       return { h: f.h, s: Math.max(f.s, 0.1), n: r0 ? r0.n : 0, edge: true };
     }
   }
