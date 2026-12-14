@@ -207,13 +207,18 @@ input:focus,textarea:focus,select:focus{outline:none;box-shadow:inset 0 0 0 1px 
 .exd{min-width:190px}.exp{color:var(--mute)}.expc{min-width:48px}.exbody{padding:0 16px 16px}.exbody h4{margin:14px 0 6px;font-size:14px;font-weight:600}.exbody .fb{margin-top:8px}
 .exsec{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px}.exsec div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}.exsec b{white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums}
 /* ---------- Dialoge: Hintergrund blendet ein, Fenster wächst von .96 (zentriert), Schließen schneller als Öffnen ---------- */
-#rsov,#lvlov{position:fixed;inset:0;z-index:60;background:rgb(0 0 0/.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;padding:16px;overflow-y:auto;overscroll-behavior:contain;transition:opacity .2s ease}
-#lvlov{z-index:50}
-#rsov .panel,#lvlov .panel{background:var(--bg);border-radius:18px;box-shadow:var(--pop),var(--popsh);margin:auto;transition:opacity .22s var(--ease-out),transform .22s var(--ease-out)}
-#rsov .panel{width:min(520px,100%)}#lvlov .panel{width:min(440px,100%)}
-@starting-style{#rsov,#lvlov{opacity:0}#rsov .panel,#lvlov .panel{opacity:0;transform:scale(.96) translateY(6px)}}
-#rsov.out,#lvlov.out{opacity:0;pointer-events:none;transition-duration:.15s}
-#rsov.out .panel,#lvlov.out .panel{opacity:0;transform:scale(.97);transition-duration:.15s}
+#rsov,#lvlov,#newsov{position:fixed;inset:0;z-index:60;background:rgb(0 0 0/.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;padding:16px;overflow-y:auto;overscroll-behavior:contain;transition:opacity .2s ease}
+#lvlov{z-index:50}#newsov{z-index:55}
+#newsov .panel{position:relative;max-height:calc(100dvh - 32px);overflow-y:auto}
+#newsov h2{font-size:22px;margin:4px 36px 4px 0}#newsov .ns{margin-top:16px}#newsov .ns h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+#newsov ul{margin:0;padding-left:18px}#newsov li{margin:4px 0}#newsov .nlink{color:var(--red);text-decoration:underline;text-underline-offset:2px}
+#newsov .nx{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--mute);font-size:22px;line-height:1;cursor:pointer}#newsov .nx:hover{background:var(--fill)}
+#newsov .exam{border-left:3px solid var(--red);padding:8px 12px;background:var(--fill);border-radius:0 10px 10px 0}
+#rsov .panel,#lvlov .panel,#newsov .panel{background:var(--bg);border-radius:18px;box-shadow:var(--pop),var(--popsh);margin:auto;transition:opacity .22s var(--ease-out),transform .22s var(--ease-out)}
+#rsov .panel,#newsov .panel{width:min(520px,100%)}#lvlov .panel{width:min(440px,100%)}
+@starting-style{#rsov,#lvlov,#newsov{opacity:0}#rsov .panel,#lvlov .panel,#newsov .panel{opacity:0;transform:scale(.96) translateY(6px)}}
+#rsov.out,#lvlov.out,#newsov.out{opacity:0;pointer-events:none;transition-duration:.15s}
+#rsov.out .panel,#lvlov.out .panel,#newsov.out .panel{opacity:0;transform:scale(.97);transition-duration:.15s}
 .rsstep{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
 @starting-style{.rsstep{opacity:0;transform:translateY(-4px)}}
 .rsstep>b{display:block;margin-bottom:4px;font-weight:600;font-size:15px}.rsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.btn.rsgo{background:var(--red)}.btn.rsgo:disabled{opacity:.35}
@@ -344,7 +349,7 @@ footer{padding-block:8px 72px;font-size:12.5px;color:var(--mute)}
  *,*::before,*::after{transition-property:opacity,background-color,color,box-shadow!important}
  .exbar i{animation:fade .2s ease backwards}
  .btn:active,.wbtn:active,.xbtn:active,.savest:active,.acct>summary:active,.chip:active,nav a:active,.lvlbtn:active,.tc:active,.opt:active{transform:none!important}
- @starting-style{#rsov .panel,#lvlov .panel,.fb,.rsstep,.savest,.exrow[open] .exbody,.acct[open] .menu{transform:none}}
+ @starting-style{#rsov .panel,#lvlov .panel,#newsov .panel,.fb,.rsstep,.savest,.exrow[open] .exbody,.acct[open] .menu{transform:none}}
  #rsov.out .panel,#lvlov.out .panel{transform:none}
 }
 @keyframes fade{from{opacity:0}}
@@ -749,6 +754,7 @@ function mergeProgress(...xs){xs=xs.filter(x=>x&&typeof x==="object"&&!x.deleted
     (Array.isArray(x.tests)?x.tests:[]).forEach(t=>{if(!t||typeof t!=="object")return;const id=[num(t.d),t.title,t.ok,t.tot].join("|");if(!seen.has(id)){seen.add(id);out.tests.push(t)}});
     out.time=mergeTime(out.time,x.time);out.updated=Math.max(out.updated,num(x.updated))});
   const lg=mergeLogin(...xs.map(x=>x.login));if(lg)out.login=lg;
+  const nw=xs.map(x=>typeof x.news==="string"?x.news:"").sort().pop();if(nw)out.news=nw;
   const rs=new Map();xs.forEach(x=>(Array.isArray(x.resets)?x.resets:[]).forEach(r=>{if(r&&typeof r==="object"&&r.a&&num(r.at))rs.set(r.a+"|"+num(r.at),r)}));
   if(rs.size)out.resets=[...rs.values()].sort((a,b)=>num(a.at)-num(b.at)).slice(-50);
   out.tests.sort((a,b)=>num(b.d)-num(a.d));out.tests=out.tests.slice(0,60);applyResets(out);return out}
@@ -772,14 +778,39 @@ function timeOf(x){const t=x&&x.time&&typeof x.time==="object"?x.time:{},raw=t.d
 /* Login-Zeiten: cur = Beginn des aktuellen Besuchs, prev = Beginn des vorherigen (geräteübergreifend zusammengeführt). */
 function mergeLogin(...a){const v=[...new Set(a.flatMap(l=>l&&typeof l==="object"?[num(l.cur),num(l.prev)]:[]).filter(Boolean))].sort((x,y)=>y-x);return v.length?{cur:v[0],prev:v[1]||0}:null}
 /* Ein neuer Besuch zählt erst nach 30 Minuten ohne Aktivität. Nur lokal setzen, es wird beim nächsten Abgleich mit hochgeladen. */
+/* ---------- Update-Meldung ----------
+   Nach jedem Update hier einen neuen Eintrag mit neuer id (Datum, bei mehreren am Tag mit Buchstabe: 2026-12-14b) anlegen.
+   Angezeigt wird nur die neueste Meldung, einmal pro Konto. Weggeklickt wird im Konto gespeichert (P.news = id), gilt also auf allen Geräten.
+   t = Themen-id (Link zum Thema), h = Bereich (Link), x = reiner Text. exam = Stand der Probe-Kurzarbeit. */
+const NEWS={id:"2026-12-14",date:"14. Dezember 2026",
+  sections:[
+    ["Neue Themen · Lesson X",[{t:"resp"},{t:"consent"},{t:"preg"}]],
+    ["Ergänzt",[{t:"verbs",x:"neue Übung: raise awareness, manage a disease, stress / pain / fluid management"},{t:"heart",x:"neue Fragen zum ACS-Arbeitsblatt (vier Herzkammern, Ursachen für einen Spasmus)"}]],
+    ["Neu auf der Seite",[{h:"#vokabeln",l:"Vokabeln",x:"nur Vokabeln lernen: Karteikarten, Auswahl oder selbst schreiben, nach Lektion oder Thema"},{x:"Die Bereiche heißen jetzt Übersicht, Lernen, Vokabeln, Wiederholen und Prüfung."}]]],
+  exam:{changed:false,note:"Die neuen Themen aus Lesson X sind dort noch nicht dabei. Übe sie unter „Lernen“ oder mit einer Kurzprüfung."}};
+const newsSeen=()=>typeof P.news==="string"&&P.news>=NEWS.id;
+function newsItem(i){const t=i.t?T(i.t):null;
+  const link=t?`<a class=nlink href="#thema-${t.id}" data-act=newsgo data-h="#thema-${t.id}">${esc(t.title)}</a>`:i.h?`<a class=nlink href="${i.h}" data-act=newsgo data-h="${i.h}">${esc(i.l)}</a>`:"";
+  return `<li>${link}${link&&i.x?": ":""}${i.x?esc(i.x):""}</li>`}
+function newsCheck(){const o=$("#newsov");
+  if(!me||newsSeen()||location.hash==="#session"||$("#lvlov")||$("#rsov")){if(o&&(!me||newsSeen()))o.remove();return}
+  if(o)return;const ov=document.createElement("div");ov.id="newsov";
+  const ex=NEWS.exam;
+  ov.innerHTML=`<div class=panel role=dialog aria-modal=true aria-labelledby=newsh><button class=nx data-act=newsok aria-label="Meldung schließen">×</button>
+  <span class=eyebrow>Update · ${esc(NEWS.date)}</span><h2 id=newsh>Was ist neu?</h2>
+  ${NEWS.sections.map(([h,l])=>`<div class=ns><h3>${esc(h)}</h3><ul>${l.map(newsItem).join("")}</ul></div>`).join("")}
+  <div class=ns><h3>Probe-Kurzarbeit</h3><div class=exam><p style="margin:0"><b>${ex.changed?"Neu:":"Unverändert:"} ${esc(EXAM.title)} · ${esc(EXAM.lesson)}</b></p><p class="muted small" style="margin:4px 0 0">Themen: ${esc(EXAM.parts.map(p=>p.name).join(" · "))}</p>${ex.note?`<p class=small style="margin:6px 0 0">${esc(ex.note)}</p>`:""}</div></div>
+  <div class=row style="margin-top:18px"><button class=btn data-act=newsok>Verstanden</button></div></div>`;
+  ov.addEventListener("click",e=>{if(e.target===ov)newsDone()});document.body.appendChild(ov);ov.querySelector(".btn").focus({preventScroll:true})}
+function newsDone(go){if(me&&!newsSeen()){P.news=NEWS.id;save()}closeOv($("#newsov"));if(go)location.hash=go}
 function markLogin(){if(!me)return;const l=P.login&&typeof P.login==="object"?P.login:{},now=Date.now();
   if(l.cur&&now-Math.max(num(l.cur),num(P.updated))<30*6e4)return;P.login={cur:now,prev:num(l.cur)};ls.set("met-p-"+me.key,P)}
 function fmtLogin(t){if(!t)return "Erster Login";const d=new Date(t),hm=d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),k=dayKey(t);
   return "Letzter Login: "+(k===dayKey(Date.now())?"heute":k===dayKey(Date.now()-DAY)?"gestern":d.toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"}))+", "+hm}
 function sig(x){x=x||{};const its=x.items&&typeof x.items==="object"?x.items:{},t=x.time&&typeof x.time==="object"?x.time:{},d=t.days&&typeof t.days==="object"?t.days:{};
-  return JSON.stringify([Object.keys(its).sort().map(k=>{const r=its[k]||{};return [k,num(r.b),num(r.r),num(r.w),num(r.due),r.last]}),(Array.isArray(x.tests)?x.tests:[]).map(t=>num(t&&t.d)),num(t.total),Object.keys(d).sort().map(k=>[k,num(d[k])]),(Array.isArray(x.resets)?x.resets:[]).map(r=>num(r&&r.at)),num(x.login&&x.login.cur),num(x.login&&x.login.prev)])}
+  return JSON.stringify([Object.keys(its).sort().map(k=>{const r=its[k]||{};return [k,num(r.b),num(r.r),num(r.w),num(r.due),r.last]}),(Array.isArray(x.tests)?x.tests:[]).map(t=>num(t&&t.d)),num(t.total),Object.keys(d).sort().map(k=>[k,num(d[k])]),(Array.isArray(x.resets)?x.resets:[]).map(r=>num(r&&r.at)),num(x.login&&x.login.cur),num(x.login&&x.login.prev),typeof x.news==="string"?x.news:""])}
 const blankP=()=>({v:1,items:{},tests:[],updated:0});
-const extraData=m=>({...(m&&m.login?{login:m.login}:{}),...(m&&Array.isArray(m.resets)&&m.resets.length?{resets:m.resets}:{})});
+const extraData=m=>({...(m&&m.login?{login:m.login}:{}),...(m&&typeof m.news==="string"&&m.news?{news:m.news}:{}),...(m&&Array.isArray(m.resets)&&m.resets.length?{resets:m.resets}:{})});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const keyOf=n=>String(n).toLowerCase().replace(/ß/g,"ss").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
 const localProfiles=()=>ls.get("met-profiles")||[];
@@ -1341,7 +1372,7 @@ function buildTest(scope,tid){
 
 /* ---------- Routing & Ereignisse ---------- */
 function route(){
-  renderWho();foot();
+  renderWho();foot();setTimeout(newsCheck,0);
   if(!me){vLogin();return}
   {const was=wasLearning;wasLearning=learningView();if(wasLearning&&!was){lastAct=Date.now();pend=0}if(!wasLearning)pend=0}
   const h=location.hash||"#start";
@@ -1360,7 +1391,7 @@ addEventListener("hashchange",()=>{const v=$("#view");if(!v||!v.animate)return;
   v.animate(lessMotion()?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:180,easing:"cubic-bezier(.23,1,.32,1)"})});
 /* Dialoge schließen: ausblenden (150 ms, schneller als das Öffnen); mit Escape sofort, ohne Animation */
 function closeOv(o){if(!o||o.classList.contains("out"))return;o.classList.add("out");setTimeout(()=>o.remove(),160)}
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const l=$("#lvlov"),r=$("#rsov");if(l){pendTest=null;l.remove()}if(r)r.remove()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const l=$("#lvlov"),r=$("#rsov");if(l){pendTest=null;l.remove()}if(r)r.remove();if($("#newsov")&&!l&&!r)newsDone()});
 /* Vor jedem Test den Schwierigkeitsgrad wählen */
 let pendTest=null;
 const RS_AREAS=[{id:"learn",name:"Lernstand (Lernen & Wiederholen)",desc:"Stufen der Kärtchen, fällige Wiederholungen, richtig/falsch je Aufgabe"},{id:"exam",name:"Probe-Kurzarbeit",desc:"Probe-Kurzarbeiten mit Punkten und Fehlern, Kurz-Checks und Fehler-Checks"},{id:"test",name:"Kurzprüfungen",desc:"Ergebnisse der Kurzprüfungen mit 15 Fragen"},{id:"time",name:"Lernzeit",desc:"gezählte Lernminuten"},{id:"all",name:"Alles",desc:"alle vier Bereiche zusammen"}];
@@ -1462,6 +1493,8 @@ document.addEventListener("click",e=>{
   else if(a==="rsgo"){rsDo()}
   else if(a==="rsno"){closeOv($("#rsov"))}
   else if(a==="lvlno"){pendTest=null;closeOv($("#lvlov"))}
+  else if(a==="newsok")newsDone();
+  else if(a==="newsgo")newsDone(b.dataset.h);
   else if(a==="retest"){location.hash="#test"}
   else if(a==="exstart")startExam();
   else if(a==="lkcheck"){const pids=[...document.querySelectorAll("input[name=ext]:checked")].map(x=>x.value);if(!pids.length){$("#lkmsg").textContent="Wähle oben mindestens einen Teil aus.";return}
