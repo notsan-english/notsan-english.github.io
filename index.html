@@ -38,35 +38,57 @@ body{background:var(--page);color:var(--ink);font:16px/1.55 var(--font);letter-s
 button,input,select,textarea{letter-spacing:inherit}
 .wrap{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .inner{max-width:1080px;margin:0 auto}
-/* ---------- Kopf ---------- */
-header{background:var(--page);color:var(--ink);padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
-header .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px}
-h1{display:flex;align-items:center;gap:10px;font:600 22px/1.2 var(--disp);letter-spacing:-.025em;margin:0}
-h1::before{content:"ME";display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:var(--red);color:#fff;font:600 11px/1 var(--mono);letter-spacing:.02em;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.18)}
-.sub{margin:6px 0 0;color:var(--mute);font-size:14px}
+/* ---------- Kopf: kompakte Leiste, bleibt beim Scrollen oben ---------- */
+header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--page) 84%,transparent);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);box-shadow:0 1px 0 var(--line);padding-top:env(safe-area-inset-top,0px)}
+header .top{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand right" "nav nav";align-items:center;gap:10px 18px;padding-block:10px}
+.brand{grid-area:brand;display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;min-width:0;justify-self:start;border-radius:10px}
+.brand:focus-visible{outline:none;box-shadow:0 0 0 2px var(--page),0 0 0 4px color-mix(in srgb,var(--ink) 55%,transparent)}
+.logo{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:var(--red);color:#fff;font:600 12px/1 var(--mono);letter-spacing:.02em;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.18)}
+.bt{display:flex;flex-direction:column;min-width:0}
+h1{font:600 16.5px/1.2 var(--disp);letter-spacing:-.02em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{display:block;margin:2px 0 0;color:var(--mute);font-size:12.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stripe{display:none}
-.who{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13.5px;color:var(--mute)}
-.who b{color:var(--ink);font-weight:500}
-.wbtn{font:500 13px/1 var(--font);color:var(--ink);background:var(--bg);border:0;border-radius:8px;padding:8px 11px;min-height:32px;cursor:pointer;box-shadow:var(--pop),var(--lift);transition:background-color .15s ease,transform .16s var(--ease-out)}
-.hright{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.hright{grid-area:right;justify-self:end;display:flex;align-items:center;gap:8px}
+.who{display:contents;font-size:13.5px;color:var(--mute)}
+.who b{color:var(--ink);font-weight:600}
+.tmr{order:1}.savest{order:2}#themebtn{order:3}.acct{order:4}
+.wbtn{display:inline-flex;align-items:center;gap:6px;font:500 13px/1 var(--font);color:var(--ink);background:var(--bg);border:0;border-radius:9px;padding:8px 11px;min-height:34px;cursor:pointer;box-shadow:var(--pop),var(--lift);transition:background-color .15s ease,transform .16s var(--ease-out)}
 .lastin{color:var(--mute);font-variant-numeric:tabular-nums}
-.tmr{display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500}
+.tmr{display:inline-flex;align-items:center;gap:7px;font:500 13px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--ink);padding:0 4px;white-space:nowrap}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--quiet);flex:none;transition:background-color .2s ease,box-shadow .2s ease}
 .dot.on{background:var(--grn);box-shadow:0 0 0 3px var(--grnbg)}
 /* Speicher-Anzeige: grün = gespeichert, rot = nicht gespeichert */
-.savest{position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(16px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:7px;font:500 12.5px/1 var(--font);padding:7px 11px 7px 8px;border:0;border-radius:999px;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px);box-shadow:var(--pop),var(--lift);
+.savest{display:inline-flex;align-items:center;gap:7px;font:500 12.5px/1 var(--font);padding:8px 11px 8px 8px;min-height:34px;border:0;border-radius:999px;cursor:pointer;color:var(--ink);background:var(--bg);box-shadow:var(--pop),var(--lift);white-space:nowrap;
   transition:background-color .2s ease,color .2s ease,box-shadow .2s ease,transform .16s var(--ease-out),opacity .2s var(--ease-out)}
-@starting-style{.savest{opacity:0;transform:translateY(-4px) scale(.97)}}
-.savest[hidden]{display:none}.savest .si{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;color:#fff;flex:none;transition:background-color .2s ease,color .2s ease}
+@starting-style{.savest{opacity:0;transform:scale(.97)}}
+.savest span,#themebtn span{pointer-events:none}.savest[hidden]{display:none}.savest .si{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;color:#fff;flex:none;transition:background-color .2s ease,color .2s ease}
 .savest.ok .si{background:var(--grn)}.savest.bad{background:var(--red);color:#fff;box-shadow:0 4px 14px -2px color-mix(in srgb,var(--red) 55%,transparent)}.savest.bad .si{background:#fff;color:var(--red)}
-/* ---------- Tabs: Segment mit gleitender Markierung ---------- */
-nav{position:relative;display:inline-flex;gap:2px;margin-top:22px;padding:3px;background:var(--fill);border-radius:10px;max-width:100%;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 0 0 1px var(--line)}
+/* Konto-Menü */
+.acct{position:relative}
+.acct>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;min-height:34px;border-radius:999px;cursor:pointer;background:var(--bg);box-shadow:var(--pop),var(--lift);font:500 13px/1 var(--font);color:var(--ink);transition:background-color .15s ease,transform .16s var(--ease-out)}
+.acct>summary::-webkit-details-marker{display:none}
+.acct>summary::after{content:"";width:6px;height:6px;margin:0 2px 3px 0;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);transition:transform .2s var(--ease-out)}
+.acct[open]>summary::after{transform:translateY(3px) rotate(-135deg)}
+.acct>summary:focus-visible{outline:none;box-shadow:0 0 0 2px var(--page),0 0 0 4px color-mix(in srgb,var(--ink) 55%,transparent)}
+.av{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--fill);box-shadow:inset 0 0 0 1px var(--line);font:600 11px/1 var(--mono);color:var(--ink)}
+.an{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:45;width:min(290px,calc(100vw - 32px));padding:6px;border-radius:14px;background:var(--bg);box-shadow:var(--pop),var(--popsh);transform-origin:top right;transition:opacity .16s var(--ease-out),transform .16s var(--ease-out)}
+@starting-style{.acct[open] .menu{opacity:0;transform:scale(.96) translateY(-4px)}}
+.mhead{display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.mhead b{font-size:14.5px}
+.mi{display:flex;width:100%;align-items:center;gap:10px;padding:11px 12px;border:0;border-radius:9px;background:none;color:var(--ink);font:500 14px/1.2 var(--font);text-align:left;cursor:pointer;transition:background-color .12s ease}
+.mi[hidden]{display:none}.mi.danger{color:var(--red)}
+.mi:focus-visible{outline:none;background:var(--fill)}
+/* ---------- Bereiche: Segment mit gleitender Markierung (Handy: Leiste unten) ---------- */
+nav{grid-area:nav;justify-self:start;position:relative;display:inline-flex;gap:2px;padding:3px;background:var(--fill);border-radius:11px;max-width:100%;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 0 0 1px var(--line)}
 nav::-webkit-scrollbar{display:none}
-nav .ind{position:absolute;z-index:0;top:3px;bottom:3px;left:0;width:0;border-radius:7px;background:var(--seg);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.08);pointer-events:none;opacity:0;transition:transform .22s var(--ease-out),width .22s var(--ease-out),opacity .15s ease}
+nav .ind{position:absolute;z-index:0;top:3px;bottom:3px;left:0;width:0;border-radius:8px;background:var(--seg);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.08);pointer-events:none;opacity:0;transition:transform .22s var(--ease-out),width .22s var(--ease-out),opacity .15s ease}
 nav.ready .ind{opacity:1}
-nav a{position:relative;z-index:1;color:var(--mute);text-decoration:none;font:500 14px/1 var(--font);padding:9px 16px;border-radius:7px;white-space:nowrap;text-align:center;transition:color .15s ease}
+nav a{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;color:var(--mute);text-decoration:none;font:500 14px/1 var(--font);padding:9px 14px;border-radius:8px;white-space:nowrap;transition:color .15s ease}
+nav a svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav a.on{color:var(--ink)}
 nav:not(.ready) a.on{background:var(--seg);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.08)}
+body.anon nav,body.anon .hright .tmr{display:none}
 /* ---------- Grundgerüst ---------- */
 main{padding-block:28px 64px}
 h2{font:600 26px/1.18 var(--disp);letter-spacing:-.03em;margin:0 0 10px}
@@ -80,10 +102,10 @@ h3{font:600 17px/1.3 var(--disp);letter-spacing:-.015em;margin:0 0 8px}
 .btn.alt{background:var(--bg);color:var(--ink);box-shadow:var(--pop),var(--lift)}
 .btn.y{background:var(--ink);color:var(--page);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .btn:disabled{opacity:.4;cursor:default}
-.btn:active:not(:disabled),.wbtn:active,.xbtn:active,.savest:active,.rsbtn:active,nav a:active{transform:scale(.97)}
+.btn:active:not(:disabled),.wbtn:active,.xbtn:active,.savest:active,.acct>summary:active,nav a:active,.chip:active{transform:scale(.97)}
 .lvlbtn:active,.tc:active{transform:scale(.985)}
 .opt:active:not(:disabled){transform:scale(.99)}
-.btn:focus-visible,.wbtn:focus-visible,.xbtn:focus-visible,.opt:focus-visible,.tc:focus-visible,nav a:focus-visible,.lvlbtn:focus-visible,.savest:focus-visible,.rsbtn:focus-visible,.exrow summary:focus-visible,.exbar:focus-visible{outline:none;box-shadow:0 0 0 2px var(--page),0 0 0 4px color-mix(in srgb,var(--ink) 55%,transparent)}
+.btn:focus-visible,.wbtn:focus-visible,.xbtn:focus-visible,.opt:focus-visible,.tc:focus-visible,nav a:focus-visible,.lvlbtn:focus-visible,.savest:focus-visible,.chip:focus-visible,.exrow summary:focus-visible,.exbar:focus-visible{outline:none;box-shadow:0 0 0 2px var(--page),0 0 0 4px color-mix(in srgb,var(--ink) 55%,transparent)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .muted{color:var(--mute)}
 .small{font-size:13.5px}
@@ -196,7 +218,7 @@ input:focus,textarea:focus,select:focus{outline:none;box-shadow:inset 0 0 0 1px 
 @starting-style{.rsstep{opacity:0;transform:translateY(-4px)}}
 .rsstep>b{display:block;margin-bottom:4px;font-weight:600;font-size:15px}.rsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.btn.rsgo{background:var(--red)}.btn.rsgo:disabled{opacity:.35}
 #rsin{text-transform:uppercase;letter-spacing:.1em;font:500 15px var(--mono)}
-.rsbtn{position:fixed;z-index:30;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);font:500 12.5px/1 var(--font);padding:8px 12px;border:0;border-radius:999px;cursor:pointer;color:var(--mute);background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px);box-shadow:var(--pop),var(--lift);transition:color .15s ease,transform .16s var(--ease-out)}.rsbtn[hidden]{display:none}
+.rsbtn[hidden]{display:none}
 .lvlbtn{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin-bottom:8px;padding:13px 15px;border-radius:12px;border:0;background:var(--bg);color:var(--ink);font:400 14px/1.4 var(--font);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line2);transition:background-color .15s ease,box-shadow .15s ease,transform .16s var(--ease-out)}.lvlbtn b{font-size:16px;font-weight:600}
 .panel.exam{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.extime{font:500 16px/1 var(--mono);font-variant-numeric:tabular-nums;padding:8px 12px;border-radius:8px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--line);transition:color .2s ease,background-color .2s ease}.extime.low{color:var(--red);background:var(--redbg)}
 .cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}.ck{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}.ck input{width:18px;height:18px;margin-top:3px;accent-color:var(--red);flex:none}
@@ -205,6 +227,75 @@ input:focus,textarea:focus,select:focus{outline:none;box-shadow:inset 0 0 0 1px 
 .copy{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);max-width:760px}
 footer{padding-block:8px 72px;font-size:12.5px;color:var(--mute)}
 #view a{text-decoration:none}
+/* ---------- Seitenkopf & Bausteine ---------- */
+.ph{margin:4px 0 22px}.ph h2{font-size:30px;margin:0 0 6px}.ph .lead{margin:0;color:var(--mute);max-width:680px}
+.eyebrow{display:block;font:500 11px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.sech{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:20px;margin:30px 0 4px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:14px;font-weight:500;margin-bottom:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:center;padding:26px;border-radius:18px;background:var(--panel);box-shadow:inset 4px 0 0 var(--red),var(--sh),var(--lift)}
+.hero h3{font-size:24px;letter-spacing:-.03em;margin:0 0 6px}.hero p{margin:0;color:var(--mute)}
+.hero .row{justify-content:flex-end}
+.more{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.kpi{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:14px;background:var(--panel);box-shadow:var(--sh),var(--lift);font-size:13px;color:var(--mute)}
+.kpi b{font:600 28px/1.1 var(--disp);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi b.r{color:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:14px;background:var(--panel);box-shadow:var(--sh),var(--lift)}
+.tile h3{margin:0}.tile p{margin:0 0 6px;flex:1}.tile .big{margin:0}
+.lrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:16px 0;border-top:1px solid var(--line)}
+.lrow:last-child{border-bottom:1px solid var(--line)}.lrow b{display:block;font-weight:600}.lrow p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.oldsec{margin-top:30px;border-radius:14px;background:var(--panel);box-shadow:var(--sh),var(--lift)}
+.oldsec>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;cursor:pointer;list-style:none;border-radius:14px;transition:background-color .15s ease}
+.oldsec>summary::-webkit-details-marker{display:none}.oldsec>summary>span{display:flex;flex-direction:column;gap:2px}
+.oldsec>summary::after,.mixp>summary::after,.vtd>summary::after{content:"";flex:none;width:7px;height:7px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);transition:transform .2s var(--ease-out)}
+.oldsec[open]>summary::after,.mixp[open]>summary::after,.vtd[open]>summary::after{transform:rotate(-135deg)}
+.oldsec>div,.oldsec>h3{margin-left:18px;margin-right:18px}.oldsec>.cards:last-child{margin-bottom:18px}.oldsec .lesh:first-of-type{margin-top:6px}
+.mixp{margin-top:30px}.mixp>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;list-style:none}.mixp>summary::-webkit-details-marker{display:none}
+.mixp>summary>span{display:flex;flex-direction:column;gap:2px}.mixp[open]>summary{margin-bottom:14px}
+/* Themenkarte mit Fortschritt */
+.tct{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.tct b{margin:0}
+.tcbar{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:10px;margin-top:12px}
+.tcbar .bar{height:4px;background:var(--fill2);border-radius:2px;overflow:hidden}.tcbar .bar i{display:block;height:100%;background:var(--red);border-radius:2px}
+.tc:not(.now) .tcbar .bar i{background:var(--quiet)}
+.tcbar .pct{text-align:right;font:500 12.5px/1 var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+.tc .tag{flex:none}
+/* Themenseite */
+.thead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+.thead h2{margin:10px 0 6px;font-size:30px}.thead p{margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding:14px;border-radius:14px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--line)}
+.notes section{padding:18px 20px;border-radius:14px;background:var(--panel);box-shadow:var(--sh),var(--lift);margin-bottom:12px}
+.notes h3{font-size:16px}.notes ul{margin:0;padding-left:20px}
+.vcol{position:sticky;top:88px}
+/* Vokabeln */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 14px/1 var(--font);padding:10px 14px;min-height:40px;border:0;border-radius:999px;cursor:pointer;color:var(--ink);background:var(--bg);box-shadow:inset 0 0 0 1px var(--line2);transition:background-color .15s ease,color .15s ease,box-shadow .15s ease,transform .16s var(--ease-out)}
+.chip.on{background:var(--ink);color:var(--page);box-shadow:none}
+.chip.part{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.chip .small{opacity:.7;font-size:12px}
+.vtd{margin-top:12px}.vtd>summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:14px;font-weight:500;color:var(--mute)}.vtd>summary::-webkit-details-marker{display:none}
+.vtd[open]>summary{margin-bottom:8px}.vtd h4{margin:12px 0 2px;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.vcount{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.vcount div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:var(--fill);font-size:12.5px;color:var(--mute)}
+.vcount b{font:600 20px/1.1 var(--disp);color:var(--ink);font-variant-numeric:tabular-nums}
+.modes{display:grid;gap:8px}
+.mode{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-radius:12px;cursor:pointer;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line2);transition:box-shadow .15s ease,background-color .15s ease}
+.mode input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--red);flex:none}.mode>span{display:flex;flex-direction:column;gap:2px}
+.mode:has(input:checked){box-shadow:inset 0 0 0 1.5px var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:11px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--line);margin-top:14px;border:0;min-inline-size:0}
+.seg label{flex:1 1 auto;position:relative}.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:block;text-align:center;padding:9px 10px;border-radius:8px;font:500 13.5px/1.2 var(--font);color:var(--mute);transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
+.seg input:checked+span{background:var(--seg);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.08)}
+.seg input:focus-visible+span{box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 55%,transparent)}
+.seg:disabled{opacity:.45}
+.vlist td{vertical-align:middle}.vlist td:first-child span{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
+.vlist.hide td.de span{filter:blur(6px);cursor:pointer;transition:filter .15s ease;user-select:none}.vlist.hide tr.show td.de span{filter:none}
+.vlist th:last-child,.vlist td:last-child{width:28px;text-align:center}
+.sd{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--fill2);box-shadow:inset 0 0 0 1px var(--line2)}
+.sd.st-learn{background:color-mix(in srgb,var(--red) 35%,var(--fill2));box-shadow:none}.sd.st-sure{background:var(--grn);box-shadow:none}.sd.st-due{background:#d29922;box-shadow:none}.sd.st-wrong{background:var(--red);box-shadow:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute);margin:10px 0 2px}.legend span{display:inline-flex;align-items:center;gap:6px}
+.vscroll{max-height:640px;overflow:auto;margin-top:10px}
+.vscroll thead th{position:sticky;top:0;background:var(--panel);z-index:1}
 /* Hover nur mit echter Maus, nicht beim Antippen */
 @media(hover:hover) and (pointer:fine){
  .wbtn:hover{background:var(--fill)}
@@ -218,18 +309,42 @@ footer{padding-block:8px 72px;font-size:12.5px;color:var(--mute)}
  .opt:hover:not(:disabled){background:var(--fill)}
  .lvlbtn:hover{background:var(--fill)}
  .exrow summary:hover{background:var(--fill)}
- .rsbtn:hover{color:var(--red)}
+ .mi:hover{background:var(--fill)}
+ .acct>summary:hover{background:var(--fill)}
+ .chip:not(.on):hover{background:var(--fill)}
+ .mode:hover{background:var(--fill)}
+ .oldsec>summary:hover{background:var(--fill)}
+ .back:hover{color:var(--ink)}
  #view a:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 }
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)!important}}
-@media(max-width:600px){header{padding-top:calc(env(safe-area-inset-top,0px) + 54px)}h1{font-size:20px}.sub{font-size:13.5px}.who{font-size:13px;gap:6px 10px}nav{margin-top:16px;display:flex;width:100%}nav a{flex:1 1 auto;padding:9px 6px;font-size:13.5px}.panel{padding:18px;border-radius:14px}h2{font-size:23px}td,th{padding:6px 5px;font-size:14px}.tstats b{font-size:19px}.big{font-size:60px}}
-@media(max-width:370px){nav a{padding:8px 3px;font-size:12.5px}.tstats b{font-size:17px}}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr)}.hero .row{justify-content:flex-start}.vcol{position:static}}
+/* Handy: Bereiche als Leiste unten mit Symbolen */
+@media(max-width:640px){
+ header{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--page)}
+ header .top{grid-template-areas:"brand right";min-height:58px;gap:8px;padding-block:8px}
+ .sub,.an,.tmr .tl,.savest .st,#themebtn .st{display:none}.savest{padding:8px}.wbtn{padding:8px 10px}.acct>summary{padding-right:8px}
+ nav{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:none;z-index:35;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0;padding:5px 4px calc(env(safe-area-inset-bottom,0px) + 5px);border-radius:0;overflow:visible;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);box-shadow:0 -1px 0 var(--line)}
+ nav .ind{display:none}
+ nav a,nav:not(.ready) a.on{flex-direction:column;gap:4px;padding:7px 2px 5px;font-size:11px;font-weight:500;border-radius:10px;background:none;box-shadow:none;justify-content:center}
+ nav a svg{width:22px;height:22px}
+ nav a.on{color:var(--red)}
+ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+ body.insession nav,body.anon nav{display:none}body.insession,body.anon{padding-bottom:0}
+ .ph h2,.thead h2{font-size:25px}.hero{padding:20px}.hero h3{font-size:21px}
+ .kpi{padding:14px}.kpi b{font-size:23px}
+ .vcount{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .actions{padding:10px}.actions .btn{flex:1 1 auto}
+}
+@media(max-width:600px){h1{font-size:15.5px}.panel{padding:18px;border-radius:14px}h2{font-size:23px}td,th{padding:6px 5px;font-size:14px}.tstats b{font-size:19px}.big{font-size:60px}main{padding-top:20px}}
+@media(max-width:430px){h1{display:none}}
+@media(max-width:340px){.tstats b{font-size:17px}nav a{font-size:10.5px}.tmr{display:none}}
 /* Weniger Bewegung: Positions- und Größenanimationen aus, Überblendungen bleiben */
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition-property:opacity,background-color,color,box-shadow!important}
  .exbar i{animation:fade .2s ease backwards}
- .btn:active,.wbtn:active,.xbtn:active,.savest:active,.rsbtn:active,nav a:active,.lvlbtn:active,.tc:active,.opt:active{transform:none!important}
- @starting-style{#rsov .panel,#lvlov .panel,.fb,.rsstep,.savest,.exrow[open] .exbody{transform:none}}
+ .btn:active,.wbtn:active,.xbtn:active,.savest:active,.acct>summary:active,.chip:active,nav a:active,.lvlbtn:active,.tc:active,.opt:active{transform:none!important}
+ @starting-style{#rsov .panel,#lvlov .panel,.fb,.rsstep,.savest,.exrow[open] .exbody,.acct[open] .menu{transform:none}}
  #rsov.out .panel,#lvlov.out .panel{transform:none}
 }
 @keyframes fade{from{opacity:0}}
@@ -245,18 +360,15 @@ metApplyTheme();
 <body>
 <header class="wrap"><div class="inner">
   <div class="top">
-    <div>
-      <h1>Medical English Trainer</h1>
-      <p class="sub">Schwerpunkt <span id=nowl>Lesson VI</span> (dieses Jahr) · Lesson I–V zum Wiederholen und Nachschlagen</p>
-    </div>
-    <button class=savest id=savest data-act=savenow hidden></button><button class=rsbtn id=rsbtn data-act=rsopen hidden>↺ Zurücksetzen</button><div class=hright><div class=who id=who></div><button class=wbtn id=themebtn data-act=theme>☾ Nacht</button></div>
+    <a class=brand href="#start" aria-label="Medical English – zur Startseite"><span class=logo aria-hidden=true>ME</span><span class=bt><h1>Medical English</h1><span class="sub">Schwerpunkt <span id=nowl>Lesson VI</span> · Lesson I–V zum Wiederholen</span></span></a>
+    <nav id="nav" aria-label="Bereiche"><span class=ind aria-hidden=true></span>
+      <a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5v-6h4v6"/></svg><span>Start</span></a><a href="#lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5c3-1.5 6.5-1.5 9.5 1 3-2.5 6.5-2.5 9.5-1v13c-3-1.5-6.5-1.5-9.5 1-3-2.5-6.5-2.5-9.5-1z"/><path d="M12 6.5v13"/></svg><span>Themen</span></a><a href="#vokabeln"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="13.5" height="13" rx="2.2"/><path d="M7.5 4h11a2.2 2.2 0 0 1 2.2 2.2v10.3"/><path d="M6.5 12.5h6.5M6.5 16h4"/></svg><span>Vokabeln</span></a><a href="#wiederholen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4.5H8"/><path d="M12 8v4.5l3 1.8"/></svg><span>Wiederholen</span></a><a href="#test"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 4V2.8h6V4"/><path d="m9 13 2.2 2.2L15.5 11"/></svg><span>Test</span></a>
+    </nav>
+    <div class=hright><button class=savest id=savest data-act=savenow hidden></button><button class=wbtn id=themebtn data-act=theme>☾ Nacht</button><div class=who id=who></div></div>
   </div>
-  <nav id="nav"><span class=ind aria-hidden=true></span>
-    <a href="#start">Start</a><a href="#lernen">Lernen</a><a href="#wiederholen">Wiederholen</a><a href="#test">Test</a><a href="#klasse">Klasse</a>
-  </nav>
 </div></header>
 <main class="wrap"><div class="inner" id="view"></div></main>
-<footer class="wrap"><div class="inner"><div id="foot">Fortschritt wird gespeichert …</div><p class=copy id=copy>© Ute Finzel · Die Themen und Inhalte dieser Website (Texte, Vokabeln, Übungen und Aufgaben) stammen aus den Unterrichtsmaterialien von Frau Ute Finzel. Das Urheberrecht daran liegt bei ihr. Alle Rechte vorbehalten.</p></div></footer>
+<footer class="wrap"><div class="inner"><div id="foot">Fortschritt wird gespeichert …</div><p class=copy id=copy>© Ute Finzel · Die Themen und Inhalte dieser Website (Texte, Vokabeln, Übungen und Aufgaben) stammen aus den Unterrichtsmaterialien von Frau Ute Finzel (einzelne Handouts gemeinsam mit Frau Belinda Weiss). Das Urheberrecht daran liegt bei ihnen. Alle Rechte vorbehalten.</p></div></footer>
 
 <script>
 {
@@ -395,11 +507,12 @@ trans:[["Hat der Schmerz plötzlich angefangen oder ist er allmählich schlimmer
 notes:[["Beurteilen, untersuchen, messen",["<b>to assess</b> – beurteilen, einschätzen: After arriving at the scene of an accident, you first have to assess the situation. I would like to assess your breathing. (allgemein beurteilen)","<b>to check</b> – überprüfen, messen, kontrollieren (vielseitig!): Im Gegensatz zu „assess“ bedeutet „check“, bestimmte Parameter, Merkmale zu überprüfen.","<b>to examine</b> – untersuchen: I would like to examine your abdomen. Can you pull up your shirt, please.","<b>to measure</b> – messen: I need to measure the glucose level in your blood.","<b>to record</b> – aufzeichnen: This machine records the electrical activity of your heart.","<b>to monitor</b> – überwachen: This machine monitors your baby's breathing."]],
 ["Herstellen, sichern, versorgen",["<b>to clear/free sth of</b> – etw. freimachen von: We need this to clear the airways of foreign objects, mucus and blood.","<b>to establish</b> – herstellen: I need to establish IV access. (I need to gain IV access)","<b>to secure</b> – sichern; fixieren: We will now secure the G-tube with gauze and extra tape so it will stay in place.","<b>to ensure</b> – sicherstellen: We will connect your husband to this machine to ensure adequate oxygen supply. I'm going to put you on a drip to ensure adequate fluid supply to your body.","<b>to supply the body with</b> – den Körper versorgen mit: Breathing is the passage of air into and out of the lungs to supply the body with oxygen.","<b>to administer, to give</b> – verabreichen, geben: The IV line allows us to administer fluids, medications and blood products without further intervention. I'm going to give you some saline to get your blood pressure up.","<b>to help someone (to) do something</b>: This medication will help you (to) breathe.","<b>to stabilize</b> – stabilisieren (the blood pressure, the heart rate, the leg, oxygen level)","<b>to gain IV access / to place an IV cannula / to insert an IV catheter / to start an IV</b> – Zugang legen","<b>to set up an IV line / infusion</b> – eine Infusion legen … for better <b>fluid management</b>"]],
 ["Erhöhen, verringern, einführen, entfernen",["<b>to increase / to raise</b> – erhöhen: I will give you some saline to increase/raise your blood pressure. Can you raise your arms in front of you, please.","<b>to reduce</b> – verringern: Do not reduce the dose of your meds without consulting your doctor.","<b>to insert</b> – einführen: You have to insert a urinary catheter very carefully.","<b>to apply</b> – anwenden (äußerlich): I will apply this gel to numb your skin. · <b>to place</b> – platzieren (sehr neutral)","<b>to remove / to take out / to take off</b> – entfernen: Some patients crash after their CVC has been removed."]],
-["Leiden, erkennen, drücken, bewältigen",["<b>to suffer from</b> – leiden an: She suffers from type 2 diabetes. · <b>to suffer</b> – erleiden: He suffered a heart attack at age 29.","<b>to raise awareness</b> – to educate people about something","<b>to recognize</b> – erkennen: It is vital to recognize the signs of a stroke early! Time is brain!","<b>to push/press/pull/squeeze</b> – drücken/ziehen/zusammendrücken: Squeeze both my hands as hard as you can.","<b>to let go</b> – loslassen: This will hurt! Don't let go of my hand!","<b>to manage</b> – bewältigen, regeln, kontrollieren: pain management · Taking deep breaths can help manage stress. · I will set up an IV line for better fluid management."]]],
-vocab:["to assess|beurteilen, einschätzen","to check|überprüfen, kontrollieren","to examine|untersuchen","to measure|messen","to record|aufzeichnen","to monitor|überwachen","to clear sth of|etw. freimachen von","to establish|herstellen","to secure|sichern, fixieren","to ensure|sicherstellen","to supply the body with|den Körper versorgen mit","to administer|verabreichen","to stabilize|stabilisieren","to gain IV access|einen Zugang legen","to set up an IV line|eine Infusion legen","to increase / to raise|erhöhen","to reduce|verringern, reduzieren","to insert|einführen","to apply|(äußerlich) anwenden, auftragen","to remove|entfernen","to suffer from|leiden an","to suffer|erleiden","to raise awareness|aufklären, Bewusstsein schaffen","to recognize|erkennen","to squeeze|zusammendrücken","to let go|loslassen","to manage|bewältigen, regeln"],
-gaps:[["After arriving at the scene, you first have to ___ the situation.","assess","beurteilen"],["I would like to ___ your abdomen. Can you pull up your shirt, please?","examine","untersuchen"],["I need to ___ the glucose level in your blood.","measure/check","messen"],["This machine ___ the electrical activity of your heart.","records","zeichnet auf"],["This machine ___ your baby's breathing.","monitors","überwacht"],["We need this to clear the airways ___ foreign objects, mucus and blood.","of","freimachen von"],["I need to ___ IV access.","establish/gain","herstellen"],["I'm going to put you on a drip to ___ adequate fluid supply to your body.","ensure","sicherstellen"],["The IV line allows us to ___ fluids, medications and blood products.","administer/give","verabreichen"],["I will ___ this gel to numb your skin.","apply","auftragen"],["She ___ from type 2 diabetes.","suffers","leidet an"],["He ___ a heart attack at age 29.","suffered","erlitt"],["It is vital to ___ the signs of a stroke early!","recognize","erkennen"],["___ both my hands as hard as you can.","Squeeze","zusammendrücken"],["This will hurt! Don't let ___ of my hand!","go","loslassen"]],
-mc:[["Was ist der Unterschied zwischen „assess“ und „check“?",["assess = allgemein beurteilen, check = bestimmte Parameter überprüfen","assess = messen, check = aufzeichnen","beide bedeuten nur „untersuchen“","check = allgemein beurteilen, assess = überwachen"],"Laut Handout: check ist vielseitig und meint bestimmte Parameter, Merkmale."],["Was heißt NICHT „einen Zugang legen“?",["to set up a drip","to gain IV access","to place an IV cannula","to start an IV"],"to set up an IV line / a drip = eine Infusion legen"],["„to apply“ bedeutet …",["äußerlich anwenden, auftragen","einführen","entfernen","intravenös verabreichen"],"I will apply this gel to numb your skin."],["„Sie leidet an Diabetes.“",["She suffers from diabetes.","She suffers of diabetes.","She suffers on diabetes.","She is suffered from diabetes."],"to suffer from – leiden an"],["„to monitor“ heißt …",["überwachen","messen","aufzeichnen","untersuchen"],""],["„to raise awareness“ bedeutet …",["aufklären, Bewusstsein schaffen","den Blutdruck erhöhen","die Arme heben","jemanden aufwecken"],"to raise awareness – to educate people about something"]],
-trans:[["Ich möchte Ihre Atmung beurteilen.","I would like to assess your breathing."],["Ich muss Ihnen einen Zugang legen.","I need to establish / gain IV access."],["Ich gebe Ihnen etwas Kochsalzlösung, um Ihren Blutdruck zu erhöhen.","I'm going to give you some saline to increase/raise your blood pressure."],["Dieses Gerät überwacht die Atmung Ihres Babys.","This machine monitors your baby's breathing."],["Drücken Sie meine beiden Hände so fest Sie können.","Squeeze both my hands as hard as you can."],["Wir schließen Ihren Mann an dieses Gerät an, um eine ausreichende Sauerstoffversorgung sicherzustellen.","We will connect your husband to this machine to ensure adequate oxygen supply."],["Dieses Medikament wird Ihnen beim Atmen helfen.","This medication will help you (to) breathe."]]},
+["Leiden, erkennen, drücken, bewältigen",["<b>to suffer from</b> – leiden an: She suffers from type 2 diabetes. · <b>to suffer</b> – erleiden: He suffered a heart attack at age 29.","<b>to raise awareness</b> – to educate people about something","<b>to recognize</b> – erkennen: It is vital to recognize the signs of a stroke early! Time is brain!","<b>to push/press/pull/squeeze</b> – drücken/ziehen/zusammendrücken: Squeeze both my hands as hard as you can.","<b>to let go</b> – loslassen: This will hurt! Don't let go of my hand!","<b>to manage</b> – bewältigen, regeln, kontrollieren: pain management · Taking deep breaths can help manage stress. · I will set up an IV line for better fluid management."]],
+["Übung: raise awareness & manage",["<b>to raise awareness</b> – <b>to educate</b> people about something: a „mission“ to try and make people aware of something","Example: Andy B., who had a stroke at age 44, travels around the country, giving talks, telling people about his personal experiences as a stroke victim, trying to teach them about <b>how to recognize a stroke</b>, <b>what to do in case of a suspected stroke</b> and <b>how to lower your risk of having a stroke</b> – sometimes, it is about making basic <b>lifestyle choices</b>.","Teri, the young woman with coronary heart disease who suffered a heart attack despite an extremely healthy lifestyle, said <b>she managed her life</b> through stress reduction and medication.","„to manage one's life“ / „to manage a disease“ – das Leben / eine Krankheit bewältigen, im Griff haben","<b>stress management</b> · <b>pain management</b> · I will set up an IV line for better „<b>fluid management</b>“"]]],
+vocab:["to assess|beurteilen, einschätzen","to check|überprüfen, kontrollieren","to examine|untersuchen","to measure|messen","to record|aufzeichnen","to monitor|überwachen","to clear sth of|etw. freimachen von","to establish|herstellen","to secure|sichern, fixieren","to ensure|sicherstellen","to supply the body with|den Körper versorgen mit","to administer|verabreichen","to stabilize|stabilisieren","to gain IV access|einen Zugang legen","to set up an IV line|eine Infusion legen","to increase / to raise|erhöhen","to reduce|verringern, reduzieren","to insert|einführen","to apply|(äußerlich) anwenden, auftragen","to remove|entfernen","to suffer from|leiden an","to suffer|erleiden","to raise awareness|aufklären, Bewusstsein schaffen","to recognize|erkennen","to squeeze|zusammendrücken","to let go|loslassen","to manage|bewältigen, regeln","to educate people about sth|Menschen über etw. aufklären","lifestyle choices|Lebensgewohnheiten","to lower your risk|das Risiko senken","to manage a disease|eine Krankheit bewältigen, im Griff haben","stress management|Stressbewältigung","pain management|Schmerztherapie, Schmerzmanagement","fluid management|Flüssigkeitsmanagement"],
+gaps:[["After arriving at the scene, you first have to ___ the situation.","assess","beurteilen"],["I would like to ___ your abdomen. Can you pull up your shirt, please?","examine","untersuchen"],["I need to ___ the glucose level in your blood.","measure/check","messen"],["This machine ___ the electrical activity of your heart.","records","zeichnet auf"],["This machine ___ your baby's breathing.","monitors","überwacht"],["We need this to clear the airways ___ foreign objects, mucus and blood.","of","freimachen von"],["I need to ___ IV access.","establish/gain","herstellen"],["I'm going to put you on a drip to ___ adequate fluid supply to your body.","ensure","sicherstellen"],["The IV line allows us to ___ fluids, medications and blood products.","administer/give","verabreichen"],["I will ___ this gel to numb your skin.","apply","auftragen"],["She ___ from type 2 diabetes.","suffers","leidet an"],["He ___ a heart attack at age 29.","suffered","erlitt"],["It is vital to ___ the signs of a stroke early!","recognize","erkennen"],["___ both my hands as hard as you can.","Squeeze","zusammendrücken"],["This will hurt! Don't let ___ of my hand!","go","loslassen"],["Do not ___ the dose of your meds without consulting your doctor.","reduce","verringern"],["You have to ___ a urinary catheter very carefully.","insert","einführen"],["Some patients crash after their CVC has been ___.","removed","entfernt"],["Andy travels around the country, trying to raise ___ about strokes.","awareness","Bewusstsein"],["Teri said she ___ her life through stress reduction and medication.","managed","bewältigte"],["I will set up an IV line for better fluid ___.","management","Management"]],
+mc:[["Was ist der Unterschied zwischen „assess“ und „check“?",["assess = allgemein beurteilen, check = bestimmte Parameter überprüfen","assess = messen, check = aufzeichnen","beide bedeuten nur „untersuchen“","check = allgemein beurteilen, assess = überwachen"],"Laut Handout: check ist vielseitig und meint bestimmte Parameter, Merkmale."],["Was heißt NICHT „einen Zugang legen“?",["to set up a drip","to gain IV access","to place an IV cannula","to start an IV"],"to set up an IV line / a drip = eine Infusion legen"],["„to apply“ bedeutet …",["äußerlich anwenden, auftragen","einführen","entfernen","intravenös verabreichen"],"I will apply this gel to numb your skin."],["„Sie leidet an Diabetes.“",["She suffers from diabetes.","She suffers of diabetes.","She suffers on diabetes.","She is suffered from diabetes."],"to suffer from – leiden an"],["„to monitor“ heißt …",["überwachen","messen","aufzeichnen","untersuchen"],""],["„to raise awareness“ bedeutet …",["aufklären, Bewusstsein schaffen","den Blutdruck erhöhen","die Arme heben","jemanden aufwecken"],"to raise awareness – to educate people about something"],["„to manage a disease“ bedeutet …",["eine Krankheit bewältigen, im Griff haben","eine Krankheit verursachen","eine Krankheit diagnostizieren","eine Krankheit melden"],"Teri managed her life through stress reduction and medication."]],
+trans:[["Ich möchte Ihre Atmung beurteilen.","I would like to assess your breathing."],["Ich muss Ihnen einen Zugang legen.","I need to establish / gain IV access."],["Ich gebe Ihnen etwas Kochsalzlösung, um Ihren Blutdruck zu erhöhen.","I'm going to give you some saline to increase/raise your blood pressure."],["Dieses Gerät überwacht die Atmung Ihres Babys.","This machine monitors your baby's breathing."],["Drücken Sie meine beiden Hände so fest Sie können.","Squeeze both my hands as hard as you can."],["Wir schließen Ihren Mann an dieses Gerät an, um eine ausreichende Sauerstoffversorgung sicherzustellen.","We will connect your husband to this machine to ensure adequate oxygen supply."],["Dieses Medikament wird Ihnen beim Atmen helfen.","This medication will help you (to) breathe."],["Reduzieren Sie die Dosis Ihrer Medikamente nicht, ohne Ihren Arzt zu fragen.","Do not reduce the dose of your meds without consulting your doctor."],["Ein Blasenkatheter muss sehr vorsichtig eingeführt werden.","You have to insert a urinary catheter very carefully."]]},
 
 {id:"excr",year:"now",lesson:"VIII",title:"Ausscheidungen & andere Sekrete",short:"Ausscheidungen",
 notes:[["Exkurs Ausscheidungen – … zuletzt …",["When did you <b>last</b> go to the toilet / bathroom?","Stuhlgang haben – <b>to pass stools</b> / to have a bowel movement","When did you last … <b>pass stools</b>? … <b>pass water</b> / pass urine / urinate? … pee / poop?","<b>Do you have any problems passing stools?</b> Does it hurt when you pass stools? Do you have painful bowel movements?","<b>Do you regularly pass stools?</b> Are you able to go to the toilet regularly? How often do you pass stools per week?","<b>What are your stools like?</b> What consistency do your stools have? Do you sometimes pass hard/watery/mucous/pasty/bloody stools?","<b>Do you have problems passing water</b> / urinating? Does it hurt when you urinate / when you pass water?","Do you have blood in your urine? Do you have full control of your bladder?"]],
@@ -435,7 +548,7 @@ notes:[["The human heart",["<b>coronary arteries</b> – Herzkranzgefäße","The
 ["Symptoms",["<b>chest pain</b> / a feeling of <b>tightness or pressure</b> in the chest / <b>crushing pain</b>","pain that <b>radiates</b> to one or both arms, the back, neck, jaw or stomach","<b>profuse sweating</b>","aggressive pulse","<b>dizziness</b>, <b>nausea</b> or drowsiness","<b>shortness of breath</b> or breathing difficulties","<b>fatigue</b> or lack of stamina"]],
 ["Risk factors",["There are <b>controllable and uncontrollable</b> risk factors (age, sex, race, genetics).","family history of heart disease · high blood pressure · high cholesterol levels · obesity · diabetes","smoking · little or no exercise / physical activity · excessive alcohol intake · stress · lack of sleep"]],
 ["Concise patient questioning",["<span class=en>Have you had these symptoms before?</span>","<span class=en>Have you ever had a heart attack?</span>","<span class=en>Do you have a family history of heart disease?</span>","<span class=en>Do you have a high blood pressure?</span>","<span class=en>Are you feeling a tightness, pressure or pain in your chest?</span>","<span class=en>Where else are you feeling discomfort or pain? Is the pain spreading down your left arm? Is it radiating to your left arm, your jaw, back or stomach?</span>","<span class=en>Is your heart beating too fast? / Are you experiencing palpitations?</span>","<span class=en>Are you short of breath? Are you struggling to breathe? / Are you having difficulty breathing?</span>","<span class=en>Does it hurt when you breathe?</span>","<span class=en>Are you feeling nauseous, drowsy or dizzy?</span>","<span class=en>Are you sweating a lot? Are you experiencing cold sweats?</span>","<span class=en>Do you often feel exhausted (erschöpft) / extremely tired?</span>"]],
-["Worksheets zu den Videos",["<b>The human heart:</b> How many chambers does the heart have? What are they called? Are the main chambers of the same size, and if not, why? What are the movable membranes called that prevent the blood from flowing back, and how many are there? What is the wall between the right and left side of the heart called? What are the blood vessels embracing the heart called, and what do they do? Describe the flow of blood to and from the heart in your own words.","<b>ACS (Indian accent):</b> ACS is an umbrella term for a variety of heart conditions – name two. Jot down some risk factors. What happens during a myocardial infarction? What are the arteries embracing the heart called and what is their purpose? What are the organic causes for an obstruction? What are the symptoms of an MI? How can I treat a patient with suspected MI?","<b>MI Bob H.:</b> Why is this type of MI called a „widow maker“? What is the typical survival rate (Überlebensrate)? Where and when did this happen, and why was he lucky? Which emergency measures were performed first, and what happened then? What happened at the hospital, which symptoms did he display? Had there been any warning signs? Emotional tally, life lessons / his outlook, recommendations. · <b>spell</b> = episode","<b>Teri A.:</b> When did she first notice something was wrong? What were her symptoms? What type of lifestyle did she have before, how did she spend her free time? How does she manage the illness? What example does she give of how the illness affects her everyday life? What is her outlook, her hope?","Die Antworten findest du in den Videos aus dem Unterricht."]]],
+["Worksheets zu den Videos",["<b>The human heart:</b> How many chambers does the heart have? What are they called? Are the main chambers of the same size, and if not, why? What are the movable membranes called that prevent the blood from flowing back, and how many are there? What is the wall between the right and left side of the heart called? What are the blood vessels embracing the heart called, and what do they do? Describe the flow of blood to and from the heart in your own words.","<b>ACS (Indian accent):</b> ACS is an umbrella term for a variety of heart conditions – name two. Jot down some risk factors. What happens during a myocardial infarction? What are the arteries embracing the heart called and what is their purpose? What is the name of the four compartments of the heart? What are the organic causes for an obstruction? What can cause a spasm? Name 4 factors! What are the symptoms of an MI? How can I treat a patient with suspected MI?","<b>MI Bob H.:</b> Why is this type of MI called a „widow maker“? What is the typical survival rate (Überlebensrate)? Where and when did this happen, and why was he lucky? Which emergency measures were performed first, and what happened then? What happened at the hospital, which symptoms did he display? Had there been any warning signs? Emotional tally, life lessons / his outlook, recommendations. · <b>spell</b> = episode","<b>Teri A.:</b> When did she first notice something was wrong? What were her symptoms? What type of lifestyle did she have before, how did she spend her free time? How does she manage the illness? What example does she give of how the illness affects her everyday life? What is her outlook, her hope?","Die Antworten findest du in den Videos aus dem Unterricht."]]],
 vocab:["heart attack|Herzinfarkt","myocardial infarction (MI)|Myokardinfarkt, Herzinfarkt","coronary arteries|Herzkranzgefäße","chamber|Kammer","atrium|Vorhof","ventricle|Herzkammer","cardiac valves|Herzklappen","blood clot|Blutgerinnsel","to restrict|einschränken","to cut off the blood supply|die Blutversorgung unterbrechen","heart muscle tissue|Herzmuskelgewebe","blockage|Verschluss, Blockade","chest pain|Brustschmerzen","tightness in the chest|Engegefühl in der Brust","crushing pain|erdrückender Schmerz","to radiate|ausstrahlen","jaw|Kiefer","profuse sweating|starkes Schwitzen","dizziness|Schwindel","nausea|Übelkeit","drowsiness|Benommenheit, Schläfrigkeit","shortness of breath|Atemnot, Kurzatmigkeit","fatigue|Erschöpfung, Müdigkeit","lack of stamina|mangelnde Ausdauer","palpitations|Herzrasen, Herzklopfen","cold sweats|kalter Schweiß","exhausted|erschöpft","family history of heart disease|Herzerkrankungen in der Familie","high cholesterol levels|hohe Cholesterinwerte","obesity|Fettleibigkeit, Adipositas","excessive alcohol intake|übermäßiger Alkoholkonsum","lack of sleep|Schlafmangel","survival rate|Überlebensrate","umbrella term|Oberbegriff","spell|Episode, Anfall"],
 gaps:[["A heart attack is common terminology for myocardial ___ (MI).","infarction","Infarkt"],["An MI occurs when a blood ___ restricts or blocks a coronary artery.","clot","Gerinnsel"],["… and heart muscle ___ begins to die.","tissue","Gewebe"],["The heart has four ___.","chambers","Kammern"],["left and right ___ – rechter und linker Vorhof","atrium","Vorhof"],["left and right ___ – rechte und linke Herzkammer","ventricle","Herzkammer"],["Is the pain ___ to your left arm, your jaw, back or stomach?","radiating","ausstrahlen"],["Is the pain spreading ___ your left arm?","down","hinunter"],["Is your heart beating too fast? / Are you experiencing ___?","palpitations","Herzrasen"],["Are you short of ___?","breath","Atem"],["Are you struggling to ___?","breathe","atmen"],["Are you feeling ___, drowsy or dizzy?","nauseous","übel"],["Do you have a family ___ of heart disease?","history","Vorgeschichte"],["There are controllable and ___ risk factors (age, sex, race, genetics).","uncontrollable","nicht beeinflussbar"],["little or no exercise, excessive alcohol ___","intake","Konsum"]],
 mc:[["Was ist eine „myocardial infarction (MI)“?",["ein Herzinfarkt","ein Schlaganfall","eine Herzrhythmusstörung","eine Lungenembolie"],"A heart attack is common terminology for myocardial infarction (MI)."],["Wie viele Kammern (chambers) hat das Herz?",["four","two","three","six"],"left and right atrium, left and right ventricle"],["„atrium“ heißt …",["Vorhof","Herzkammer","Herzklappe","Herzkranzgefäß"],""],["Was blockiert beim MI typischerweise eine Herzkranzarterie?",["a blood clot","a cardiac valve","the aorta","a ventricle"],"Auch möglich: spasms, the rupture of a plaque."],["Mit welcher Frage prüfst du ausstrahlende Schmerzen?",["Is it radiating to your left arm, your jaw, back or stomach?","Are you experiencing palpitations?","Are you sweating a lot?","Do you have a high blood pressure?"],""],["Welcher Risikofaktor ist NICHT beeinflussbar (uncontrollable)?",["age","smoking","obesity","lack of sleep"],"uncontrollable: age, sex, race, genetics"],["„palpitations“ sind …",["Herzrasen, Herzklopfen","Schweißausbrüche","Atemnot","Brustschmerzen"],"Is your heart beating too fast? / Are you experiencing palpitations?"],["„ACS is an umbrella term …“ – „umbrella term“ heißt …",["Oberbegriff","Fachbegriff","Abkürzung","Schutzmaßnahme"],""]],
@@ -451,6 +564,37 @@ vocab:["medical emergency|medizinischer Notfall","hemorrhage|Blutung","blood sup
 gaps:[["A stroke is a brain ___ and a medical emergency.","attack","Attacke"],["It happens when a blood clot (or a ___) blocks the blood supply to part of the brain.","hemorrhage","Blutung"],["Brain cells begin to ___ because they do not get enough oxygen.","die","absterben"],["Sometimes, a blood vessel in the brain ___ and bleeds into the brain.","ruptures/breaks","reißt"],["The bleeding puts ___ on the surrounding tissue.","pressure","Druck"],["A mini stroke, or TIA, happens when the blood supply to the brain is ___ interrupted.","briefly","kurz"],["___ strokes: a blood clot cuts off the blood supply to the brain.","Ischemic","ischämisch"],["___ strokes are caused by a bleeding in or around the brain tissue.","Hemorrhagic","hämorrhagisch"],["an unhealthy diet: high in fat and salt, but low in ___, fruit and vegetables","fibre/fiber","Ballaststoffe"],["Have you been ___ with arteriosclerosis or any other type of vascular disease?","diagnosed","diagnostiziert"],["Have you experienced some type of ___?","seizure","Krampfanfall"],["Have the symptoms ___ since they first began?","improved","sich gebessert"],["What were you doing when the symptoms ___?","started","angefangen"],["Have you noticed any changes in the ___ in your arms, legs or face?","sensation","Empfindung"]],
 mc:[["Welche drei Hauptarten von Schlaganfall nennt das Handout?",["ischemic strokes, hemorrhagic strokes, TIA","ischemic strokes, cardiac strokes, TIA","hemorrhagic strokes, spinal strokes, migraine","MI, ACS, TIA"],""],["Was ist eine TIA?",["a „mini-stroke“ due to a temporary blockage","a bleeding in or around the brain tissue","a heart attack","a sudden severe headache"],"transient ischemic attack"],["Ein hämorrhagischer Schlaganfall wird verursacht durch …",["a bleeding in or around the brain tissue","a blood clot that cuts off the blood supply","low blood sugar","a blocked coronary artery"],""],["Wodurch entsteht ein ischämischer Schlaganfall?",["A blood clot cuts off the blood supply to the brain.","A blood vessel bleeds into the brain.","The heart beats too fast.","The brain gets too much oxygen."],""],["Welches Warnzeichen steht im Handout zusätzlich vor BE FAST (*)?",["sudden severe headache with no known cause","chest pain","profuse sweating","fever"],""],["„seizure“ heißt …",["Krampfanfall","Schlaganfall","Ohnmacht","Lähmung"],""],["Die Risikofaktoren für einen Schlaganfall sind …",["mostly identical to those of a heart attack","completely different from those of a heart attack","only genetic","only age and sex"],""]],
 trans:[["Haben Sie oder ein Familienmitglied eine bekannte Herzerkrankung?","Do you or does a family member have any known heart disease?"],["Haben Sie hohen Blutdruck oder hohe Cholesterinwerte?","Do you have high blood pressure or high cholesterol levels?"],["Sind Sie Diabetiker?","Are you a diabetic?"],["Rauchen Sie oder trinken Sie regelmäßig Alkohol?","Do you smoke or drink alcohol regularly?"],["Wann haben Sie die Beschwerden zum ersten Mal bemerkt?","When did you first notice the symptoms?"],["Haben Sie so etwas schon einmal erlebt?","Have you experienced anything like this before?"],["Was haben Sie gemacht, als die Beschwerden angefangen haben?","What were you doing when the symptoms started?"],["Haben Sie in letzter Zeit Veränderungen beim Sehen oder beim Sprechen bemerkt?","Have you noticed any recent changes to your vision or to your speech?"]]},
+
+{id:"resp",year:"now",lesson:"X",title:"Atemwege – Anamnese, Atmungssystem & Lunge abhören",short:"Breathing / Lunge",
+notes:[["Patient questioning – suspected respiratory tract disorders",["<span class=en>Can you breathe alright / easily?</span>","<span class=en>Do you have a hard time / difficulty breathing?</span>","<span class=en>Do you suffer from shortness of breath</span> (when exercising or even during moderate physical activity)? <span class=en>Are you struggling to breathe?</span>","<span class=en>Do you have any problems breathing at night?</span>","<span class=en>Do you need oxygen at night? Do you sleep with supplemental oxygen?</span>","<span class=en>How long have you been experiencing these problems?</span>","<span class=en>Do you have a personal or family history of asthma, tuberculosis, bronchitis, emphysema or any other lung disease?</span>","<span class=en>What kind of work do you do? Are you exposed to any substances such as asbestos, chemicals or smoke?</span>","<span class=en>Does it hurt when you breathe (deeply) / when you take deep breaths?</span>","<span class=en>Do you smoke? When did you start smoking? How many cigarettes do you smoke a day?</span>","<span class=en>Do you have a cough?</span>","<span class=en>Do you sometimes cough up blood? Have you ever had blood in your sputum?</span>"]],
+["The respiratory system",["<b>Respiratory system</b> – nasal cavity, throat, larynx, pharynx, trachea, lungs","This system carries air into and out of the lungs. On <b>inhalation</b>, life-giving oxygen is absorbed, while carbon dioxide waste is removed on <b>exhalation</b>.","<b>nose and nasal cavity</b> · <b>sinuses</b> – Nasennebenhöhlen · <b>jaw</b> – Kiefer · <b>mouth</b> – Mund","<b>hard and soft palates</b> – harter und weicher Gaumen · <b>tongue</b> – Zunge · <b>tonsils</b> – Mandeln","<b>pharynx</b> – Rachen · <b>larynx</b> – Kehlkopf · <b>epiglottis</b> – Kehldeckel · <b>trachea</b> – Luftröhre","<b>vocal cords</b> · <b>thyroid cartilage</b> – Schilddrüsenknorpel","<b>bronchi, bronchioles and alveoli</b> – Bronchien, Bronchiolen und Alveolen","<b>lungs</b> – die Lunge · <b>lung lobes</b> – Lungenlappen","<b>pleural membranes</b> – Lungenmembranen (Rippen-/Lungenfell – costal/visceral pleura)","<b>pleural space</b> – Pleuraspalt (space between the two „sacs“ covering the lungs)","<b>diaphragm</b> – Zwerchfell"]],
+["Examining the lungs",["During <b>auscultation</b>, you check for <b>rhythm, depth, effort</b>","equal <b>chest expansion</b>, <b>chest rise and fall</b>","<b>breathing sounds</b>, <b>tracheal deviation</b>","<b>abnormal breathing patterns</b>"]],
+["Instructions",["<span class=en>I would like to auscultate / listen to / check your lungs.</span>","<span class=en>Can you take a deep breath for me, please.</span>","<span class=en>Now hold your breath for a few seconds, and then breathe out.</span>","<span class=en>You can breathe normally / comfortably again now.</span>"]],
+["Worksheets zu den Videos: Asthma, COPD, Inhalator",["<b>Asthma:</b> What is asthma? Examples of what can trigger asthma. Another word for asthma <b>attack</b>. What changes occur in the airways during asthma?","<b>COPD:</b> What is the leading cause of COPD? Name other risk factors. Name the three stages of the disease (beginnende COPD, mittlere und schwere Ausprägung). Write down four common symptoms of COPD. What actually happens in the lungs of COPD patients? Is COPD the leading cause of death in the US? Do more men or more women die of COPD in the US?","<b>Inhaler use:</b> Was bedeutet „check“ in „Check the inhaler“? „Schütteln Sie“ den Inhalator. Wie ist das Wort für „Mundstück“? Wie soll der Patient Kopf und Lippen positionieren? Die Medizin mit einem tiefen, gleichmäßigen Atemzug einsaugen. Das Mundstück herausnehmen (Verb). Zwei Anweisungen zum Ausatmen. „Den Mund mit Wasser ausspülen“.","Die Antworten findest du in den Videos aus dem Unterricht."]]],
+vocab:["respiratory tract disorders|Atemwegserkrankungen","to have difficulty breathing|Schwierigkeiten beim Atmen haben","shortness of breath|Atemnot, Kurzatmigkeit","to struggle to breathe|schwer Luft bekommen, nach Luft ringen","supplemental oxygen|zusätzlicher Sauerstoff","tuberculosis|Tuberkulose","emphysema|Lungenemphysem","lung disease|Lungenerkrankung","to be exposed to|ausgesetzt sein","asbestos|Asbest","to take deep breaths|tief einatmen","cough|Husten","to cough up blood|Blut husten","sputum|Auswurf","respiratory system|Atmungssystem","nasal cavity|Nasenhöhle","sinuses|Nasennebenhöhlen","hard and soft palates|harter und weicher Gaumen","tonsils|Mandeln","pharynx|Rachen","larynx|Kehlkopf","epiglottis|Kehldeckel","trachea|Luftröhre","vocal cords|Stimmbänder","thyroid cartilage|Schilddrüsenknorpel","bronchi|Bronchien","alveoli|Alveolen, Lungenbläschen","lung lobes|Lungenlappen","pleural membranes|Lungenmembranen (Rippen-/Lungenfell)","pleural space|Pleuraspalt","diaphragm|Zwerchfell","inhalation|Einatmung","exhalation|Ausatmung","carbon dioxide|Kohlendioxid","to auscultate|abhören, auskultieren","chest expansion|Ausdehnung des Brustkorbs","chest rise and fall|Heben und Senken des Brustkorbs","tracheal deviation|Trachealverschiebung","abnormal breathing patterns|abnormale Atemmuster","to hold your breath|die Luft anhalten","asthma attack|Asthmaanfall","inhaler|Inhalator"],
+gaps:[["Do you have a hard time / ___ breathing?","difficulty","Schwierigkeiten"],["Do you suffer from ___ of breath?","shortness","Kurzatmigkeit"],["Are you ___ to breathe?","struggling","nach Luft ringen"],["Do you sleep with ___ oxygen?","supplemental","zusätzlich"],["How long have you been ___ these problems?","experiencing/having","erleben, haben"],["Do you have a personal or family ___ of asthma or any other lung disease?","history","Vorgeschichte"],["Are you ___ to any substances such as asbestos, chemicals or smoke?","exposed","ausgesetzt"],["Does it hurt when you take deep ___?","breaths","Atemzüge"],["Do you sometimes cough ___ blood?","up","abhusten"],["Have you ever had blood in your ___?","sputum","Auswurf"],["On inhalation, oxygen is absorbed, while carbon dioxide waste is removed on ___.","exhalation","Ausatmung"],["During auscultation, you check for rhythm, depth, ___.","effort","Anstrengung"],["I would like to ___ / listen to / check your lungs.","auscultate","abhören"],["Now hold your ___ for a few seconds, and then breathe out.","breath","Atem, Luft"],["You can breathe ___ / comfortably again now.","normally","normal"]],
+mc:[["„Kehlkopf“ heißt …",["larynx","pharynx","trachea","epiglottis"],"pharynx – Rachen · trachea – Luftröhre · epiglottis – Kehldeckel"],["„diaphragm“ ist …",["das Zwerchfell","der Kehldeckel","die Luftröhre","ein Lungenlappen"],""],["Worauf achtest du bei der Auskultation laut Handout?",["rhythm, depth, effort","blood pressure, pulse, temperature","pupils, reflexes, speech","blood sugar, weight, height"],"Außerdem: chest expansion, chest rise and fall, breathing sounds, tracheal deviation, abnormal breathing patterns."],["„Rachen“ heißt …",["pharynx","larynx","palate","tonsils"],""],["„Pleuraspalt“ heißt …",["pleural space","pleural membranes","nasal cavity","lung lobes"],"pleural space – space between the two „sacs“ covering the lungs"],["Wie fragst du, ob jemand Blut hustet?",["Do you sometimes cough up blood?","Do you sometimes coughing up blood?","Have you sometimes cough up blood?","Do you cough sometimes of blood?"],""],["„Sind Sie Substanzen wie Asbest ausgesetzt?“",["Are you exposed to any substances such as asbestos?","Are you exposed from any substances such as asbestos?","Do you expose any substances such as asbestos?","Are you exposing to any substances such as asbestos?"],"to be exposed to – ausgesetzt sein"]],
+trans:[["Können Sie gut atmen?","Can you breathe alright / easily?"],["Leiden Sie unter Atemnot?","Do you suffer from shortness of breath?"],["Brauchen Sie nachts Sauerstoff?","Do you need oxygen at night?"],["Wie lange haben Sie diese Probleme schon?","How long have you been experiencing these problems?"],["Tut es weh, wenn Sie tief einatmen?","Does it hurt when you take deep breaths / breathe deeply?"],["Wie viele Zigaretten rauchen Sie am Tag?","How many cigarettes do you smoke a day?"],["Husten Sie manchmal Blut?","Do you sometimes cough up blood?"],["Ich möchte Ihre Lunge abhören.","I would like to auscultate / listen to / check your lungs."],["Atmen Sie bitte einmal tief ein.","Can you take a deep breath for me, please."],["Halten Sie jetzt die Luft ein paar Sekunden an und atmen Sie dann aus.","Now hold your breath for a few seconds, and then breathe out."]]},
+
+{id:"consent",year:"now",lesson:"X",title:"Patienten überzeugen & Transportverweigerung",short:"Consent / Verweigerung",
+notes:[["Persuading patients",["<span class=en>It is important for us to carry out this examination / treatment so that we can help you to get better.</span>","<span class=en>We strongly advise you to come with us / … to let us take you to hospital.</span> – Wir raten Ihnen dringend, mit uns zu kommen.","<span class=en>You will get the treatment you need there.</span> We want to find the best treatment option for you.","<span class=en>At the hospital, we have better diagnostic methods and more specialists.</span> They can do further tests on your heart / examine your heart in more detail.","<b>Otherwise …</b> – Sonst … · <b>Without further treatment at the hospital …</b> – Ohne weitergehende Behandlung …","… <b>your condition might get worse</b> · … <b>you might get seriously ill / really ill</b> (… könnten Sie ernsthaft erkranken) · … and nobody will be there to help you.","<span class=en>But we are here to help you now!</span>","<span class=en>Please don't put your health in danger / at risk.</span> (Bitte gefährden Sie Ihre Gesundheit nicht.)","<span class=en>Your husband is seriously ill. His condition might get worse quickly. Please let us help him.</span>"]],
+["Refusal of transport and care – daran denken",["ask for the patient's <b>signature</b>","the patient is aware of the <b>risks</b>","the patient takes full <b>responsibility</b>","the patient gets <b>no compensation</b>"]],
+["Refusal of transport and care – was sage ich?",["<span class=en>If you do not want to come with us, you have to sign this form / piece of paper.</span>","<span class=en>It says that we have told you about / you have been advised of the potential health risks</span>","<span class=en>and that you take full responsibility (for your action).</span>","<span class=en>It also says that you will not get / you will not be eligible for any type of compensation should your health get worse / deteriorate.</span>","<span class=en>We strongly advise you to go and see a doctor as soon as possible.</span>"]]],
+vocab:["to persuade|überzeugen","to carry out an examination|eine Untersuchung durchführen","to get better|gesund werden","We strongly advise you to …|Wir raten Ihnen dringend, …","treatment option|Behandlungsmöglichkeit","diagnostic methods|Diagnoseverfahren","further tests|weitere Untersuchungen","otherwise|sonst","further treatment|weitergehende Behandlung","condition|Zustand","to get worse / to deteriorate|sich verschlechtern","to get seriously ill|ernsthaft erkranken","to put your health at risk|Ihre Gesundheit gefährden","refusal of transport and care|Transport- und Behandlungsverweigerung","to refuse|verweigern, ablehnen","signature|Unterschrift","to sign a form|ein Formular unterschreiben","to be aware of the risks|sich der Risiken bewusst sein","to take full responsibility|die volle Verantwortung übernehmen","compensation|Entschädigung","to be eligible for|Anspruch haben auf","to be advised of|aufgeklärt werden über","potential health risks|mögliche Gesundheitsrisiken"],
+gaps:[["It is important for us to ___ out this examination.","carry","durchführen"],["… so that we can help you to get ___.","better","gesund werden"],["We strongly ___ you to come with us.","advise","raten"],["You will get the ___ you need there.","treatment","Behandlung"],["At the hospital, we have better ___ methods and more specialists.","diagnostic","Diagnose-"],["___ … your condition might get worse.","Otherwise","Sonst"],["Without further treatment, you might get ___ ill.","seriously/really","ernsthaft"],["Please don't put your health in danger / at ___.","risk","Gefahr"],["If you do not want to come with us, you have to ___ this form.","sign","unterschreiben"],["It says that you have been ___ of the potential health risks.","advised","aufgeklärt"],["… and that you take full ___ (for your action).","responsibility","Verantwortung"],["You will not be ___ for any type of compensation.","eligible","Anspruch haben"],["… should your health get worse / ___.","deteriorate","sich verschlechtern"]],
+mc:[["Woran musst du bei einer Transportverweigerung denken?",["signature, risks, responsibility, no compensation","signature, insurance, transport costs, doctor's letter","consent, medication, GP, address","risks, pain scale, vital signs, compensation"],"ask for the patient's signature · aware of the risks · full responsibility · no compensation"],["„Wir raten Ihnen dringend, mit uns zu kommen.“",["We strongly advise you to come with us.","We strongly advice you to come with us.","We advise you strongly come with us.","We strong advise you to come with us."],"advise (Verb) – advice (Nomen)"],["„to deteriorate“ heißt …",["sich verschlechtern","sich bessern","verweigern","unterschreiben"],""],["„You will not be eligible for any type of compensation.“ heißt …",["Sie haben keinen Anspruch auf irgendeine Entschädigung.","Sie müssen keine Entschädigung zahlen.","Sie müssen nicht unterschreiben.","Sie übernehmen keine Verantwortung."],""],["„Otherwise …“ heißt …",["Sonst …","Außerdem …","Trotzdem …","Deshalb …"],""]],
+trans:[["Wir raten Ihnen dringend, mit uns zu kommen.","We strongly advise you to come with us."],["Dort bekommen Sie die Behandlung, die Sie brauchen.","You will get the treatment you need there."],["Im Krankenhaus haben wir bessere Diagnoseverfahren und mehr Fachärzte.","At the hospital, we have better diagnostic methods and more specialists."],["Ohne weitergehende Behandlung im Krankenhaus könnte sich Ihr Zustand verschlechtern.","Without further treatment at the hospital, your condition might get worse."],["Bitte gefährden Sie Ihre Gesundheit nicht.","Please don't put your health in danger / at risk."],["Ihr Mann ist ernsthaft krank. Bitte lassen Sie uns ihm helfen.","Your husband is seriously ill. Please let us help him."],["Wenn Sie nicht mit uns kommen wollen, müssen Sie dieses Formular unterschreiben.","If you do not want to come with us, you have to sign this form."],["Wir raten Ihnen dringend, so bald wie möglich zum Arzt zu gehen.","We strongly advise you to go and see a doctor as soon as possible."]]},
+
+{id:"preg",year:"now",lesson:"X",title:"Menstruation, Schwangerschaft & Geburt",short:"Pregnancy / Birth",copy:"Belinda Weiss und Ute Finzel",
+notes:[["Menstruation",["<span class=en>Do you have regular periods?</span>","<span class=en>How often do you have your period?</span>","<span class=en>How long is your usual menstrual cycle?</span>","<span class=en>Do you have painful menstrual cramps?</span>","<span class=en>Is your period late / overdue?</span>","<span class=en>Is there a possibility / Is it possible that you are pregnant?</span>"]],
+["Pregnancy and childbirth – useful questions",["<span class=en>Is this your first pregnancy?</span>","<span class=en>How many weeks pregnant are you?</span>","<span class=en>When is the baby due? When is your due date?</span> (ET – errechneter Geburtstermin)","<span class=en>Are you having contractions?</span> – Haben Sie Wehen?","<span class=en>Have your waters broken?</span> – Hatten Sie einen Blasensprung?","<span class=en>Have you had any problems during this pregnancy?</span> (jetzige Schwangerschaft → present perfect)","<span class=en>Did you have any problems in previous pregnancies?</span> (frühere Schwangerschaften → simple past)","<span class=en>Did you have vaginal deliveries or C-sections?</span> („normal birth“ / delivery)","<span class=en>Have you had any miscarriages or still births?</span> – Fehl- oder Totgeburten","<span class=en>Do you know if your baby is in the head-down position?</span> (Kopflage)","<span class=en>Have you had regular check-ups?</span>","<span class=en>Can I look at your maternity record, please?</span>"]],
+["Labor",["<b>to go into labor</b> – Die Wehen haben eingesetzt. · <span class=en>My wife has gone into labor.</span>","<b>contractions</b> – Wehen: <span class=en>Are you having contractions? What is the time interval between the contractions?</span>","<span class=en>The contractions are five minutes apart.</span>","<span class=en>Breathe through the contractions. Don't push yet.</span>","<b>waters break</b> – Blasensprung: <span class=en>Have your waters broken?</span>","<span class=en>Have you lost any blood? Are you bleeding? Has this happened before?</span>","<span class=en>Do you need something to help ease the pain?</span>","<span class=en>Keep calm and take deep breaths.</span>"]],
+["Fetal lie and presentation",["<span class=en>Do you know if your baby is in the head-down position?</span> (Kopflage)","<span class=en>Or is it lying bottom or feet first / in the breech position?</span> (Steißlage)"]],
+["Female Genital Mutilation (FGM)",["Die Praxis der weiblichen Genitalverstümmelung ist in vielen hauptsächlich afrikanischen Ländern, meist in Ost- und Westafrika, noch weitverbreitet.","Bitte behalten Sie dies im Hinterkopf, wenn Sie Frauen aus diesen Ländern behandeln.","→ Presentation and videos FGM (Unterricht)"]]],
+vocab:["period|Periode, Regelblutung","menstrual cycle|Menstruationszyklus","menstrual cramps|Menstruationskrämpfe","overdue|überfällig","pregnant|schwanger","due date|errechneter Geburtstermin","When is the baby due?|Wann ist der Geburtstermin?","contractions|Wehen","to go into labor|Wehen setzen ein","Have your waters broken?|Hatten Sie einen Blasensprung?","previous pregnancies|frühere Schwangerschaften","vaginal delivery|vaginale Entbindung, normale Geburt","C-section|Kaiserschnitt","miscarriage|Fehlgeburt","still birth|Totgeburt","head-down position|Kopflage","breech position|Steißlage","check-up|Vorsorgeuntersuchung","maternity record|Mutterpass","time interval|Zeitabstand","five minutes apart|im Abstand von fünf Minuten","to push|pressen","to ease the pain|den Schmerz lindern","fetal lie and presentation|Kindslage","female genital mutilation (FGM)|weibliche Genitalverstümmelung"],
+gaps:[["Do you have ___ periods?","regular","regelmäßig"],["How long is your usual menstrual ___?","cycle","Zyklus"],["Is your period late / ___?","overdue","überfällig"],["How many weeks ___ are you?","pregnant","schwanger"],["When is the baby ___?","due","fällig, erwartet"],["Are you having ___?","contractions","Wehen"],["Have your waters ___?","broken","Blasensprung"],["Did you have any problems in ___ pregnancies?","previous","frühere"],["Did you have vaginal deliveries or C-___?","sections","Kaiserschnitte"],["Have you had any miscarriages or still ___?","births","Totgeburten"],["Do you know if your baby is in the head-___ position?","down","Kopflage"],["Can I look at your maternity ___, please?","record","Mutterpass"],["My wife has gone into ___.","labor/labour","Wehen"],["The contractions are five minutes ___.","apart","Abstand"],["Breathe through the contractions. Don't ___ yet.","push","pressen"]],
+mc:[["„Haben Sie Wehen?“",["Are you having contractions?","Are you having cramps?","Do you have labors?","Are you contracting?"],""],["„Hatten Sie einen Blasensprung?“",["Have your waters broken?","Has your bladder broken?","Have you lost your water bag?","Did your bubble burst?"],"waters break – Blasensprung"],["„Steißlage“ heißt …",["breech position","head-down position","C-section","due date"],"head-down position – Kopflage"],["Warum „Have you had any problems during this pregnancy?“, aber „Did you have any problems in previous pregnancies?“",["Die jetzige Schwangerschaft dauert an (present perfect), frühere sind abgeschlossen (simple past).","Beide Formen bedeuten genau dasselbe.","Bei Fragen nimmt man immer das simple past.","Present perfect steht nur bei Fragen mit „ever“."],""],["„miscarriage“ heißt …",["Fehlgeburt","Totgeburt","Kaiserschnitt","Frühgeburt"],"still birth – Totgeburt"],["„maternity record“ ist …",["der Mutterpass","die Geburtsurkunde","der Impfpass","der Arztbrief"],""]],
+trans:[["Haben Sie regelmäßig Ihre Periode?","Do you have regular periods?"],["Ist es möglich, dass Sie schwanger sind?","Is it possible that you are pregnant? / Is there a possibility that you are pregnant?"],["Ist das Ihre erste Schwangerschaft?","Is this your first pregnancy?"],["In der wievielten Woche sind Sie schwanger?","How many weeks pregnant are you?"],["Wann ist der errechnete Geburtstermin?","When is the baby due? / When is your due date?"],["Haben Sie Wehen?","Are you having contractions?"],["Hatten Sie einen Blasensprung?","Have your waters broken?"],["Wie groß ist der Abstand zwischen den Wehen?","What is the time interval between the contractions?"],["Atmen Sie durch die Wehen. Pressen Sie noch nicht.","Breathe through the contractions. Don't push yet."],["Darf ich mir bitte Ihren Mutterpass ansehen?","Can I look at your maternity record, please?"],["Bleiben Sie ruhig und atmen Sie tief durch.","Keep calm and take deep breaths."]]},
 
 /* ---------- letztes Jahr ---------- */
 {id:"vitals",year:"old",lesson:"II",title:"Baseline vital signs",short:"Vitalzeichen",
@@ -681,11 +825,22 @@ function save(){if(!me)return;P.updated=Date.now();ls.set("met-p-"+me.key,P);cle
 let saveOk=null;
 function drawSave(){drawRsBtn();const b=$("#savest");if(!b)return;const st=!me?null:!db?false:saveOk;if(st===null){b.hidden=true;return}b.hidden=false;
   b.className="savest "+(st?"ok":"bad");
-  b.innerHTML=st?'<span class=si aria-hidden=true>✓</span>Gespeichert':'<span class=si aria-hidden=true>!</span>Nicht gespeichert';
+  /* nur neu zeichnen, wenn sich etwas ändert (sonst geht ein gerade laufender Klick verloren) */
+  const html=st?'<span class=si aria-hidden=true>✓</span><span class=st>Gespeichert</span>':'<span class=si aria-hidden=true>!</span><span class=st>Nicht gespeichert</span>';if(b.innerHTML!==html)b.innerHTML=html;b.setAttribute("aria-label",st?"Gespeichert":"Nicht gespeichert – antippen zum erneut Versuchen");
   b.title=st?"Dein Fortschritt ist online gespeichert und auf jedem Gerät abrufbar.":"Online speichern hat nicht geklappt. Dein Fortschritt ist vorerst in diesem Browser gesichert und wird hochgeladen, sobald es wieder geht. Antippen, um es jetzt erneut zu versuchen."}
 function foot(){drawSave();const src=` Inhalte: deine Handouts und Arbeitsblätter aus E3. LJ (${NOWL}) und E 2 (Lesson I–V).`;
   $("#foot").textContent=(!me?"":!db?`Fortschritt von ${me.name} wird in diesem Browser gespeichert (Online-Speicher ist noch nicht eingerichtet).`:dbOK&&dbWritable!==false?`Fortschritt von ${me.name} wird online gespeichert und ist auf jedem Gerät abrufbar.`:`Online-Speicher gerade nicht erreichbar. Fortschritt von ${me.name} wird in diesem Browser gespeichert und beim nächsten Öffnen hochgeladen.`)+src}
-function renderWho(){$("#who").innerHTML=me?`<span class=tmr title="Gezählt wird nur aktive Lernzeit"><i class=dot id=tdot></i><span id=tmr></span></span><span class=lastin>${fmtLogin(num(P.login&&P.login.prev))}</span><span>Angemeldet als <b>${esc(me.name)}</b></span><button class=wbtn data-act=logout>Konto wechseln</button>`:"";if(me)drawTimer();drawSave()}
+const initials=n=>String(n).trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase()||"?";
+const firstName=n=>String(n).trim().split(/\s+/)[0]||n;
+/* Kopf rechts: Lernzeit heute und Konto-Menü (Klasse, Zurücksetzen, Konto wechseln) */
+function renderWho(){document.body.classList.toggle("anon",!me);const ac=$("#acct"),wasOpen=!!(ac&&ac.open);
+  $("#who").innerHTML=me?`<span class=tmr title="Gezählt wird nur aktive Lernzeit"><i class=dot id=tdot></i><span id=tmr></span></span>
+  <details class=acct id=acct${wasOpen?" open":""}><summary aria-label="Konto-Menü von ${esc(me.name)}"><span class=av aria-hidden=true>${esc(initials(me.name))}</span><span class=an>${esc(firstName(me.name))}</span></summary>
+  <div class=menu><div class=mhead><span>Angemeldet als</span><b>${esc(me.name)}</b><span class=lastin>${fmtLogin(num(P.login&&P.login.prev))}</span></div>
+  <button class=mi data-go="#klasse">Klasse · alle Konten</button><button class=mi id=rsbtn data-act=rsopen>Fortschritt zurücksetzen …</button><button class="mi danger" data-act=logout>Konto wechseln</button></div></details>`:"";
+  if(me)drawTimer();drawSave()}
+document.addEventListener("click",e=>{const ac=$("#acct");if(ac&&ac.open&&(!ac.contains(e.target)||e.target.closest(".mi")))ac.open=false});
+document.addEventListener("keydown",e=>{const ac=$("#acct");if(e.key==="Escape"&&ac&&ac.open){ac.open=false;ac.querySelector("summary")?.focus()}});
 function vLogin(){
   setNav("");
   view(`<div class=q style="max-width:600px"><div class=panel><h2>Wer lernt?</h2><p>Gib deinen Namen ein. Unter diesem Namen werden deine Fortschritte, Wiederholungen und Testergebnisse gespeichert. Ein Passwort brauchst du nicht.</p>
@@ -798,7 +953,14 @@ const dueItems=()=>ITEMS.filter(i=>{const r=rec(i.id);return r&&r.due<=Date.now(
 const wrongItems=()=>ITEMS.filter(i=>{const r=rec(i.id);return r&&r.last===0});
 
 /* ---------- Fragen bauen ---------- */
-function prep(it,mode,lvl){
+function prep(it,mode,lvl,vk){
+  /* Vokabel-Modus: Art (Karte, Auswahl, Schreiben) und Richtung fest gewählt */
+  if(it.k==="vocab"&&vk){const dir=vk.dir==="mix"?(Math.random()<.5?"en":"de"):vk.dir;
+    if(vk.mode==="type")return {...it,k:"vtype",right:it.en};
+    if(vk.mode==="mc"){let pool=shuf(itemsOf(it.t).filter(x=>x.k==="vocab"&&x.id!==it.id&&x.en!==it.en&&x.de!==it.de)).slice(0,3);
+      if(pool.length<3)pool=pool.concat(shuf(ITEMS.filter(x=>x.k==="vocab"&&x.t!==it.t&&x.en!==it.en)).slice(0,3-pool.length));
+      const right=dir==="en"?it.de:it.en;return {...it,k:"vmc",dir,q:dir==="en"?it.en:it.de,right,opts:shuf([right,...pool.map(x=>dir==="en"?x.de:x.en)])}}
+    return {...it,k:"card",dir}}
   if(it.k==="vocab"){
     if(mode==="test"&&lvl===3)return {...it,k:"vtype"};
     if(mode==="test"||Math.random()<.5){const dir=Math.random()<.6?"en":"de";
@@ -816,18 +978,18 @@ const autoGradable=it=>it.k!=="trans";
 
 /* ---------- Sitzung ---------- */
 let S=null;
-function startSession(title,items,mode,lvl){
+function startSession(title,items,mode,lvl,vk){
   if(!items.length){S=null;view(`<div class=panel><h2>Nichts zu tun</h2><p>Hier gibt es gerade keine Aufgaben. Lern zuerst ein Thema oder starte einen Test.</p><button class=btn data-go="#lernen">Zu den Themen</button></div>`);return}
-  S={title,mode,lvl,queue:items.map(i=>prep(i,mode,lvl)),i:0,done:false,res:[],again:new Set()};
+  S={title,mode,lvl,vk,queue:items.map(i=>prep(i,mode,lvl,vk)),i:0,done:false,res:[],again:new Set()};
   location.hash="#session";renderQ()}
 /* Endlos: läuft, bis man auf „Beenden“ tippt. Falsche, fällige und neue Aufgaben kommen bevorzugt, kürzlich gestellte nicht direkt wieder. */
 function endlessBatch(){const recent=new Set(S.queue.slice(-8).map(q=>q.id)),now=Date.now();
   let src=S.pool.filter(i=>!recent.has(i.id));if(!src.length)src=S.pool;
   const score=i=>{const r=rec(i.id);if(!r)return 2+Math.random();if(r.last===0)return 3+Math.random();if(r.due<=now)return 2.5+Math.random();return Math.random()*1.5+(4-Math.min(r.b,4))*.3};
-  return src.map(i=>[score(i),i]).sort((a,b)=>b[0]-a[0]).slice(0,Math.min(8,Math.max(1,Math.ceil(src.length/2)))).map(x=>prep(x[1],"practice"))}
-function startEndless(title,pool){
+  return src.map(i=>[score(i),i]).sort((a,b)=>b[0]-a[0]).slice(0,Math.min(8,Math.max(1,Math.ceil(src.length/2)))).map(x=>prep(x[1],"practice",undefined,S.vk))}
+function startEndless(title,pool,vk){
   if(!pool.length){startSession(title,[],"practice");return}
-  S={title,mode:"practice",endless:true,pool,queue:[],i:0,done:false,res:[],again:new Set()};S.queue=endlessBatch();
+  S={title,mode:"practice",endless:true,vk,pool,queue:[],i:0,done:false,res:[],again:new Set()};S.queue=endlessBatch();
   location.hash="#session";renderQ()}
 function cur(){return S.queue[S.i]}
 function renderQ(){
@@ -842,7 +1004,7 @@ function renderQ(){
   else if(it.k==="gap"){
     body=`<div class=kind>Lückentext${S.lvl===3?"":" · Hinweis: "+esc(it.hint)}${S.lvl===1?` · beginnt mit „${esc(it.a.split("/")[0].trim().charAt(0))}…“`:""}</div><div class=qtext>${esc(it.q).replace("___","<span style='color:var(--red)'>_____</span>")}</div><form id=gapf class=row><input type=text id=gapin autocomplete=off autocapitalize=off spellcheck=false placeholder="Fehlendes Wort" style="flex:1 1 220px"><button class=btn>${ex?"Weiter":"Prüfen"}</button></form>`}
   else if(it.k==="vtype"){
-    body=`<div class=kind>Wie heißt das auf Englisch?</div><div class=qtext>${esc(it.de)}</div><form id=vtf class=row><input type=text id=vtin autocomplete=off autocapitalize=off spellcheck=false placeholder="Englisch" style="flex:1 1 220px"><button class=btn>Weiter</button></form>`}
+    body=`<div class=kind>${S.vk?"Schreiben · ":""}Wie heißt das auf Englisch?</div><div class=qtext>${esc(it.de)}</div><form id=vtf class=row><input type=text id=vtin autocomplete=off autocapitalize=off spellcheck=false placeholder="Englisch" style="flex:1 1 220px"><button class=btn>${S.mode==="practice"?"Prüfen":"Weiter"}</button></form>`}
   else if(it.k==="trans"&&ex){
     body=`<div class=kind>Übersetze ins Englische · 2 Punkte</div><div class=qtext>${esc(it.de)}</div><textarea id=trin rows=3 placeholder="Deine Übersetzung"></textarea><div class=row style="margin-top:10px"><button class=btn data-act=exnext>Weiter</button></div>`}
   else if(it.k==="trans"){
@@ -859,7 +1021,7 @@ function feedback(ok,extra){
 }
 function answer(ok,given){
   const it=cur();S.res.push({it,ok,given});grade(it.id,ok);
-  if(!ok&&S.mode!=="test"&&S.mode!=="exam"&&!S.again.has(it.id)){S.again.add(it.id);S.queue.push(prep(ITEMS.find(x=>x.id===it.id),S.mode))}
+  if(!ok&&S.mode!=="test"&&S.mode!=="exam"&&!S.again.has(it.id)){S.again.add(it.id);S.queue.push(prep(ITEMS.find(x=>x.id===it.id),S.mode,S.lvl,S.vk))}
 }
 function next(){S.i++;if(S.endless&&S.i>=S.queue.length-1)S.queue.push(...endlessBatch());if(S.i>=S.queue.length)finish();else renderQ()}
 function finish(){
@@ -877,7 +1039,10 @@ function finish(){
     <h3 style="margin-top:26px">Deine Fehler</h3>${res.filter(r=>!r.ok).map(r=>`<div class="fb bad"><div>${esc(r.it.k==="vtype"?r.it.de:r.it.q||r.it.en||"")}</div><div class=small>Deine Antwort: ${esc(r.given||"–")} · Richtig: <b>${esc(r.it.k==="gap"?r.it.a.split("/")[0]:r.it.k==="vtype"?r.it.en:r.it.right)}</b></div></div>`).join("")||"<p>Keine Fehler. Stark!</p>"}</div>`);
     S.lastTest=S.scope;
   }else{
-    view(`<div class=q><div class=panel><h2>${S.endless?"Runde beendet":"Geschafft!"}</h2><p>${S.endless?`${S.res.length} Aufgaben beantwortet. `:""}<b>${ok} von ${tot}</b> automatisch geprüften Aufgaben richtig${tot?` (${pct} %)`:""}. Was du nicht wusstest, kommt beim Wiederholen bald wieder dran.</p><div class=row><button class=btn data-go="#start">Zur Übersicht</button><button class="btn alt" data-go="#test">Test machen</button></div></div></div>`)}
+    const wrongV=S.vk?[...new Map(S.res.filter(r=>!r.ok).map(r=>[r.it.id,r.it])).values()]:[];
+    view(`<div class=q><div class=panel><h2>${S.endless?"Runde beendet":"Geschafft!"}</h2><p>${S.endless?`${S.res.length} ${S.vk?"Vokabeln":"Aufgaben"} beantwortet. `:""}<b>${ok} von ${tot}</b> ${S.vk?"Vokabeln":"automatisch geprüften Aufgaben"} richtig${tot?` (${pct} %)`:""}. Was du nicht wusstest, kommt beim Wiederholen bald wieder dran.</p>
+    ${wrongV.length?`<h3 style="margin-top:18px">Noch üben</h3><div class=scroll><table><tbody>${wrongV.map(i=>`<tr><td><b>${esc(i.en)}</b></td><td>${esc(i.de)}</td></tr>`).join("")}</tbody></table></div>`:""}
+    <div class=row style="margin-top:16px">${S.vk?`<button class=btn data-act=vagain>Noch eine Runde</button><button class="btn alt" data-go="#vokabeln">Zu den Vokabeln</button>`:`<button class=btn data-go="#start">Zur Übersicht</button><button class="btn alt" data-go="#test">Test machen</button>`}</div></div></div>`)}
   S.done=true;
 }
 
@@ -889,79 +1054,145 @@ function placeInd(anim){const n=$("#nav"),i=n&&n.querySelector(".ind"),a=n&&n.qu
   const still=!anim||!n.classList.contains("ready");if(still)i.style.transition="none";
   i.style.width=a.offsetWidth+"px";i.style.transform="translateX("+a.offsetLeft+"px)";if(still){void i.offsetWidth;i.style.transition=""}n.classList.add("ready")}
 addEventListener("resize",()=>placeInd(false));document.fonts?.ready.then(()=>placeInd(false));
-function lageRows(list){return list.map(t=>{const m=mastery(t.id);return `<div class="t ${t.year==="old"?"old":""}" data-topic="${t.id}"><span class=name>${esc(t.title)}</span><span class=pct>${m} %</span><div class=bar><i style="width:${Math.max(m,2)}%"></i></div></div>`}).join("")}
+const fresh=t=>!itemsOf(t.id).some(i=>rec(i.id));
+const newestL=()=>lessonGroups(TOPICS.filter(t=>t.year==="now"),true)[0]?.l;
+const isNewT=t=>t.year==="now"&&t.lesson===newestL()&&fresh(t);
+function lageRows(list){return list.map(t=>{const m=mastery(t.id);return `<div class="t ${t.year==="old"?"old":""}" data-topic="${t.id}"><span class=name>${esc(t.title)}${isNewT(t)?` <span class=tag>neu</span>`:""}</span><span class=pct>${m} %</span><div class=bar><i style="width:${Math.max(m,2)}%"></i></div></div>`}).join("")}
+/* Themen nach Lektion gruppieren; desc = neueste Lektion zuerst */
+function lessonGroups(ts,desc){const g=[];byLessonOrder(ts).forEach(t=>{const last=g[g.length-1];if(last&&last.l===t.lesson)last.ts.push(t);else g.push({l:t.lesson,ts:[t]})});return desc?g.reverse():g}
+const pageHead=(title,lead)=>`<div class=ph><h2>${title}</h2>${lead?`<p class=lead>${lead}</p>`:""}</div>`;
+const pctNow=()=>{const its=ITEMS.filter(isNow);let s=0;its.forEach(i=>{const r=rec(i.id);if(r)s+=Math.min(r.b,4)/4});return Math.round(100*s/its.length)};
 function vStart(){
-  const due=dueItems(),dn=due.filter(isNow).length,seen=Object.keys(P.items).length,last=P.tests[0];
-  const now=TOPICS.filter(t=>t.year==="now"),old=TOPICS.filter(t=>t.year==="old");
-  view(`<div class=grid2>
-  <div>
-    <div class=panel>
-      <h3>Heute fällig</h3>
-      <div class=big>${due.length}</div>
-      <p class=muted>${due.length?`Karten zum Wiederholen, davon ${dn} aus diesem Jahr.`:seen?"Alles wiederholt. Lern neue Karten oder mach einen Test.":"Du startest frisch. Fang mit einem Thema von "+NOWL+" an."}</p>
-      <div class=row>${due.length?`<button class=btn data-act=review>Wiederholen</button>`:`<button class=btn data-act=newcards>Neue Karten lernen</button>`}<button class="btn y" data-act=quicktest>Test starten</button><button class="btn alt" data-act=endlessnow>Endlos lernen</button></div>
-    </div>
-    ${timePanel()}
-    <div class=panel style="margin-top:16px">
-      <h3>Letzter Test</h3>
-      ${last?`<p><b style="font-size:28px">${Math.round(100*last.ok/last.tot)} %</b> · ${last.ok}/${last.tot} · ${new Date(last.d).toLocaleDateString("de-DE")}<br><span class=muted>${esc(last.title)}</span></p>`:`<p class=muted>Noch kein Test. Der Test prüft vor allem die Themen dieses Jahres.</p>`}
-    </div>
+  const due=dueItems(),dn=due.filter(isNow).length,nowNew=ITEMS.filter(i=>isNow(i)&&!rec(i.id)),last=P.tests[0];
+  const nowT=TOPICS.filter(t=>t.year==="now"),old=TOPICS.filter(t=>t.year==="old"),groups=lessonGroups(nowT,true);
+  const newest=groups[0],freshT=newest?newest.ts.filter(fresh):[],t=timeOf(P),today=t.days[dayKey(Date.now())]||0;
+  let week=0;for(let i=0;i<7;i++)week+=num(t.days[dayKey(Date.now()-i*DAY)]);
+  /* Eine klare Empfehlung: fällig → neu hinzugekommene Lektion → neue Aufgaben → Test */
+  const nx=due.length?{e:"Als Nächstes",h:`${due.length} ${due.length===1?"Aufgabe ist":"Aufgaben sind"} fällig`,p:`Jetzt wiederholen, dann bleibt es im Langzeitgedächtnis. ${dn} davon aus diesem Jahr.`,b:`<button class=btn data-act=review>Jetzt wiederholen</button>`,k:"review"}
+    :freshT.length?{e:"Neu hinzugekommen",h:`Lesson ${esc(newest.l)}: ${freshT.length} neue ${freshT.length===1?"Thema":"Themen"}`,p:esc(freshT.map(x=>x.short).join(" · ")),b:`<button class=btn data-topic="${freshT[0].id}">Mit „${esc(freshT[0].short)}“ anfangen</button>`,k:"fresh"}
+    :nowNew.length?{e:"Als Nächstes",h:"Neue Aufgaben lernen",p:`${nowNew.length} Aufgaben aus ${NOWL} hast du noch nie geübt.`,b:`<button class=btn data-act=newcards>12 neue lernen</button>`,k:"new"}
+    :{e:"Alles erledigt",h:"Prüf dich mit einem Test",p:"Alles ist wiederholt. Ein Test zeigt dir, was wirklich sitzt.",b:`<button class=btn data-act=quicktest>Test starten</button>`,k:"test"};
+  view(`<div class=ph><span class=eyebrow>${esc(new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}))}</span><h2>Hallo ${esc(firstName(me.name))}</h2></div>
+  <div class=hero><div><span class=eyebrow>${nx.e}</span><h3>${nx.h}</h3><p>${nx.p}</p></div><div class=row>${nx.b}</div></div>
+  <div class=more><button class="btn alt" data-go="#vokabeln">Vokabeln lernen</button>${nx.k!=="test"?`<button class="btn alt" data-act=quicktest>Test starten</button>`:""}${nx.k!=="new"&&nowNew.length?`<button class="btn alt" data-act=newcards>Neue Karten</button>`:""}<button class="btn alt" data-act=endlessnow>Endlos lernen</button></div>
+  <div class=kpis>
+   <div class=kpi>Heute fällig<b class=${due.length?"r":""}>${due.length}</b><span>${due.length?`${dn} aus diesem Jahr`:"nichts offen"}</span></div>
+   <div class=kpi>Sicher in ${NOWL}<b>${pctNow()} %</b><span>aller Aufgaben dieses Jahres</span></div>
+   <div class=kpi>Lernzeit heute<b>${fmtDur(today)}</b><span>7 Tage: ${fmtDur(week)}</span></div>
+   <div class=kpi>Letzter Test<b>${last&&num(last.tot)?Math.round(100*last.ok/last.tot)+" %":"–"}</b><span>${last?new Date(last.d).toLocaleDateString("de-DE")+" · "+last.ok+"/"+last.tot:"noch keiner"}</span></div>
   </div>
-  <div class=lage>
-    <h2>Lagebild</h2>
-    <p class="muted small" style="margin-top:-6px">Wie sicher du in jedem Thema bist. Tippe ein Thema an, um es zu lernen.</p>
-    <h3 style="margin-top:14px"><span class=tag>Schwerpunkt</span> Dieses Jahr · ${NOWL}</h3>${lageRows(now)}
-    <h3 style="margin-top:22px"><span class="tag g">Stütze</span> Letztes Jahr · Lesson I–V</h3>${lageRows(old)}
-  </div></div>`)}
+  <div class=grid2 style="margin-top:28px;grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
+   <div class=lage><h3 style="font-size:20px">Dein Stand pro Thema</h3><p class="muted small" style="margin-top:-4px">Wie sicher du in jedem Thema bist. Tippe ein Thema an, um es zu lernen.</p>
+    ${groups.map(g=>`<h3 class=lesh>Lesson ${esc(g.l)}</h3>${lageRows(g.ts)}`).join("")}
+    <details class=oldsec style="margin-top:22px"><summary><span><b>Letztes Jahr · Lesson I–V</b><span class="muted small">${old.length} Themen als Stütze</span></span></summary><div style="padding-bottom:12px">${lageRows(old)}</div></details>
+   </div>
+   <div>${timePanel().replace('style="margin-top:16px"','')}
+    <div class=panel style="margin-top:16px"><span class=eyebrow>Prüfungsmodus</span><h3>${esc(EXAM.title)} · ${esc(EXAM.lesson)}</h3><p class="muted small" style="margin-top:0">${esc(EXAM.parts.map(p=>p.name).join(" · "))}</p><button class="btn y" data-go="#pruefung">Zur Probe-Kurzarbeit</button></div>
+   </div></div>`)}
 function timePanel(){
   const t=timeOf(P),days=[...Array(7)].map((_,i)=>{const d=Date.now()-(6-i)*DAY;return {k:dayKey(d),l:new Date(d).toLocaleDateString("de-DE",{weekday:"short"}),s:t.days[dayKey(d)]||0}});
   const week=days.reduce((a,d)=>a+d.s,0),max=Math.max(...days.map(d=>d.s),600);
   return `<div class=panel style="margin-top:16px"><h3>Lernzeit</h3>
   <div class=tstats><div><span class=muted>Heute</span><b>${fmtDur(days[6].s)}</b></div><div><span class=muted>7 Tage</span><b>${fmtDur(week)}</b></div><div><span class=muted>Gesamt</span><b>${fmtDur(t.total||0)}</b></div></div>
   <div class=week>${days.map((d,i)=>`<div class=wd title="${d.l}: ${fmtDur(d.s)}"><div class=wcol><i style="height:${Math.max(d.s?4:0,Math.round(100*d.s/max))}%" class="${i===6?"today":""}"></i></div><span>${d.l}</span></div>`).join("")}</div>
-  <p class="muted small" style="margin:10px 0 0">Gezählt wird nur aktives Lernen: Antworten, Tippen, Umdrehen von Karten, Lesen der Themen mit Scrollen. Kommt 2 Minuten lang keine Lernaktion, wird die Zeit seit der letzten Aktion nicht gezählt. Mausbewegungen zählen nicht.</p></div>`}
+  <p class="muted small" style="margin:10px 0 0">Gezählt wird nur aktives Lernen: Antworten, Tippen, Umdrehen von Karten, Lesen der Themen mit Scrollen. Kommt 2 Minuten lang keine Lernaktion, wird die Zeit seit der letzten Aktion nicht gezählt.</p></div>`}
+function topicCard(t){const m=mastery(t.id),n=itemsOf(t.id).length;
+  return `<button class="tc ${t.year==="now"?"now":""}" data-topic="${t.id}"><span class=tct><b>${esc(t.title)}</b>${isNewT(t)?`<span class=tag>neu</span>`:""}</span><span class="muted small">${t.vocab.length} Vokabeln · ${n} Aufgaben</span><span class=tcbar><span class=bar><i style="width:${Math.max(m,2)}%"></i></span><span class=pct>${m} %</span></span></button>`}
 function vLernen(){
-  const card=t=>`<button class="tc ${t.year==="now"?"now":""}" data-topic="${t.id}"><b>${esc(t.title)}</b><span class="muted small">Lesson ${t.lesson} · ${itemsOf(t.id).length} Aufgaben · ${mastery(t.id)} % sicher</span></button>`;
-  /* nach Lektionen gruppiert, aufsteigend */
-  const byLesson=y=>{const g=[];byLessonOrder(TOPICS.filter(t=>t.year===y)).forEach(t=>{const last=g[g.length-1];if(last&&last.l===t.lesson)last.ts.push(t);else g.push({l:t.lesson,ts:[t]})});
-    return g.map(x=>`<h3 class=lesh>Lesson ${esc(x.l)}</h3><div class=cards>${x.ts.map(card).join("")}</div>`).join("")};
-  view(`${mixPanel()}<h2 style="margin-top:30px">Themen dieses Jahres <span class=tag>Schwerpunkt</span></h2>${byLesson("now")}
-  <h2 style="margin-top:34px">Letztes Jahr <span class="tag g">Wiederholen & Nachschlagen</span></h2><p class=muted style="margin-top:-6px">Grundlagen, auf die ${NOWL} aufbaut. Nutze sie als Stütze und wiederhole sie nebenbei.</p>${byLesson("old")}`)}
+  const groups=(y,desc)=>lessonGroups(TOPICS.filter(t=>t.year===y),desc).map(x=>`<h3 class=lesh>Lesson ${esc(x.l)}</h3><div class=cards>${x.ts.map(topicCard).join("")}</div>`).join("");
+  const old=TOPICS.filter(t=>t.year==="old");
+  view(`${pageHead("Themen","Alle Inhalte aus dem Unterricht, die neueste Lektion zuerst. Tippe ein Thema an: Dort findest du die Zusammenfassung, die Vokabeln und alle Übungen.")}
+  <h2 class=sech style="margin-top:0">Dieses Jahr · ${NOWL} <span class=tag>Schwerpunkt</span></h2>${groups("now",true)}
+  <details class=oldsec><summary><span><b>Letztes Jahr · Lesson I–V</b><span class="muted small">Grundlagen, auf die ${NOWL} aufbaut · ${old.length} Themen zum Wiederholen und Nachschlagen</span></span></summary>${groups("old",false)}</details>
+  ${mixPanel()}`)}
 /* Sortierung nach Lektion: erste römische Zahl; „IV/V“ nach IV, übergreifende Bereiche wie „I–V“ ans Ende; sonst Reihenfolge wie bisher */
 function lessonKey(l){const m=String(l).match(/[IVX]+/g)||[],a=ROMAN[m[0]]||99,z=m.length>1?ROMAN[m[m.length-1]]||99:a;return [z-a>1?99:a,z]}
 function byLessonOrder(ts){return ts.map((t,i)=>({t,i,k:lessonKey(t.lesson)})).sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]||a.i-b.i).map(x=>x.t)}
 function mixSel(){const v=ls.get("met-mix");return new Set(Array.isArray(v)?v.filter(T):[])}
 function mixPanel(){const sel=mixSel(),grp=y=>byLessonOrder(TOPICS.filter(t=>t.year===y)).map(t=>`<label class=ck><input type=checkbox name=mixt value="${t.id}" ${sel.has(t.id)?"checked":""}><span>${esc(t.short)} <span class="muted small">L ${t.lesson}</span></span></label>`).join("");
-  return `<div class=panel id=mix><h2 style="margin-top:0">Eigene Auswahl</h2><p class=muted style="margin-top:-6px">Hake Themen an und lerne sie gemischt.</p>
+  return `<details class="panel mixp" id=mix><summary><span><b style="font-size:17px">Mehrere Themen gemischt üben</b><span class="muted small">Eigene Auswahl aus beliebigen Themen, alle Aufgabentypen</span></span></summary>
   <h3>Dieses Jahr</h3><div class=cks>${grp("now")}</div><h3 style="margin-top:12px">Letztes Jahr</h3><div class=cks>${grp("old")}</div>
   <div class=row style="margin-top:12px"><button class="btn alt" data-act=mixall data-y=now>Alle dieses Jahr</button><button class="btn alt" data-act=mixall data-y=old>Alle letztes Jahr</button><button class="btn alt" data-act=mixnone>Keine</button></div>
-  <div class=row style="margin-top:12px;align-items:center"><select id=mixmode style="flex:1 1 200px;max-width:280px"><option value=all>Alle Aufgabentypen</option><option value=cards>Nur Vokabeln</option><option value=trans>Nur Übersetzen</option></select><button class=btn data-act=mixgo>Runde starten (25)</button><button class="btn y" data-act=mixendless>Endlos lernen</button></div><p class="muted small" id=mixmsg style="margin:8px 0 0">${sel.size?sel.size+" Themen ausgewählt.":"Noch keine Themen ausgewählt."} „Endlos lernen“ läuft, bis du auf „Beenden“ tippst.</p></div>`}
+  <div class=row style="margin-top:12px;align-items:center"><select id=mixmode style="flex:1 1 200px;max-width:280px"><option value=all>Alle Aufgabentypen</option><option value=cards>Nur Vokabeln</option><option value=trans>Nur Übersetzen</option></select><button class=btn data-act=mixgo>Runde starten (25)</button><button class="btn y" data-act=mixendless>Endlos lernen</button></div><p class="muted small" id=mixmsg style="margin:8px 0 0">${sel.size?sel.size+" Themen ausgewählt.":"Noch keine Themen ausgewählt."} „Endlos lernen“ läuft, bis du auf „Beenden“ tippst.</p></details>`}
 function mixItems(){const sel=[...document.querySelectorAll("input[name=mixt]:checked")].map(x=>x.value),m=$("#mixmode")?.value||"all";
   let its=ITEMS.filter(i=>sel.includes(i.t));if(m==="cards")its=its.filter(i=>i.k==="vocab");if(m==="trans")its=its.filter(i=>i.k==="trans");
   return {sel,its,label:sel.length===1?T(sel[0]).short:sel.length+" Themen",m}}
 function vTopic(id){
   const t=T(id);if(!t)return vLernen();
-  const v=t.vocab.map(x=>x.split("|"));
-  view(`<p><a href="#lernen" style="color:var(--red)">← Alle Themen</a></p>
-  <div class=row style="justify-content:space-between;align-items:flex-end"><div><span class="tag ${t.year==="now"?"":"g"}">${t.year==="now"?"Dieses Jahr":"Letztes Jahr"} · Lesson ${t.lesson}</span><h2 style="margin-top:8px">${esc(t.title)}</h2></div>
-  <div class=row><button class=btn data-act=practice data-t="${id}" data-m=all>Alles üben</button><button class="btn alt" data-act=practice data-t="${id}" data-m=cards>Nur Vokabeln</button>${t.trans.length?`<button class="btn alt" data-act=practice data-t="${id}" data-m=trans>Übersetzen</button>`:""}<button class="btn y" data-act=topictest data-t="${id}">Thementest</button><button class="btn alt" data-act=endless data-t="${id}">Endlos üben</button></div></div>
-  <div class=grid2 style="margin-top:18px;grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
+  const v=t.vocab.map(x=>x.split("|")),m=mastery(id),by=t.copy||"Ute Finzel";
+  view(`<a class=back href="#lernen">← Alle Themen</a>
+  <div class=thead><div><span class="tag ${t.year==="now"?"":"g"}">Lesson ${esc(t.lesson)} · ${t.year==="now"?"Dieses Jahr":"Letztes Jahr"}</span><h2>${esc(t.title)}</h2><p class="muted small">${m} % sicher · ${v.length} Vokabeln · ${itemsOf(id).length} Aufgaben</p></div></div>
+  <div class=actions><button class=btn data-act=practice data-t="${id}" data-m=all>Alles üben</button><button class="btn alt" data-act=practice data-t="${id}" data-m=cards>Nur Vokabeln</button>${t.trans.length?`<button class="btn alt" data-act=practice data-t="${id}" data-m=trans>Übersetzen</button>`:""}<button class="btn alt" data-act=endless data-t="${id}">Endlos üben</button><button class="btn y" data-act=topictest data-t="${id}">Thementest</button></div>
+  <div class=grid2 style="margin-top:22px;grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
    <div class=notes>${t.notes.map(([h,l])=>`<section><h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></section>`).join("")}</div>
-   <div><h3>Vokabeln (${v.length})</h3><input type=search id=vs placeholder="Vokabel suchen"><div class=scroll style="margin-top:8px"><table id=vt><thead><tr><th>English</th><th>Deutsch</th></tr></thead><tbody>${v.map(([e,d])=>`<tr><td><b>${esc(e)}</b></td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div></div>
+   <div class="panel vcol"><h3>Vokabeln (${v.length})</h3><input type=search id=vs placeholder="Vokabel suchen"><div class="scroll vscroll"><table id=vt><thead><tr><th>English</th><th>Deutsch</th></tr></thead><tbody>${v.map(([e,d])=>`<tr><td><b>${esc(e)}</b></td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div></div>
   </div>
-  <p class="muted small" style="margin-top:28px">Inhalt dieses Themas: © Ute Finzel. Das Urheberrecht an den Themen und Inhalten liegt bei Frau Ute Finzel.</p>`);
+  <p class="muted small" style="margin-top:28px">Inhalt dieses Themas: © ${esc(by)}. Das Urheberrecht an den Themen und Inhalten liegt bei ${t.copy?"Frau Belinda Weiss und Frau Ute Finzel":"Frau Ute Finzel"}.</p>`);
   $("#vs").oninput=e=>{const q=norm(e.target.value);document.querySelectorAll("#vt tbody tr").forEach(r=>r.hidden=q&&!norm(r.textContent).includes(q))};
 }
 function vWiederholen(){
   const due=dueItems(),wr=wrongItems(),nowNew=ITEMS.filter(i=>isNow(i)&&!rec(i.id));
-  view(`<h2>Wiederholen</h2><p class=muted style="margin-top:-6px">Karteikasten-Prinzip: Was du weißt, kommt in immer größeren Abständen wieder (1, 2, 4, 8, 16, 32 Tage). Was du nicht weißt, kommt sofort wieder.</p>
-  <div class=cards style="margin-top:16px">
-   <div class=panel><h3>Fällig</h3><div class=big>${due.length}</div><p class=muted>Dieses Jahr ${due.filter(isNow).length} · letztes Jahr ${due.filter(i=>!isNow(i)).length}</p><button class=btn data-act=review ${due.length?"":"disabled"}>Fällige wiederholen</button></div>
-   <div class=panel><h3>Zuletzt falsch</h3><div class=big>${wr.length}</div><p class=muted>Aufgaben, die du beim letzten Mal nicht wusstest.</p><button class=btn data-act=wrong ${wr.length?"":"disabled"}>Fehler üben</button></div>
-   <div class=panel><h3>Neu aus ${NOWL}</h3><div class=big>${nowNew.length}</div><p class=muted>Noch nie geübte Aufgaben aus diesem Jahr.</p><button class=btn data-act=newcards ${nowNew.length?"":"disabled"}>12 neue lernen</button></div>
-   <div class=panel><h3>Endlos lernen</h3><p class=muted>Läuft, bis du auf „Beenden“ tippst. Falsche und fällige Aufgaben kommen zuerst.</p><div class=row><button class="btn y" data-act=endlessnow>Dieses Jahr</button><button class="btn alt" data-act=endlessall>Alles</button></div></div>
-   <div class=panel><h3>Nebenbei: letztes Jahr</h3><p class=muted>Gemischte Runde mit 12 Aufgaben aus Lesson I–V, als Stütze für die neuen Themen.</p><button class="btn alt" data-act=oldmix>Runde starten</button></div>
-  </div>`)}
+  view(`${pageHead("Wiederholen","Karteikasten-Prinzip: Was du weißt, kommt in immer größeren Abständen wieder (1, 2, 4, 8, 16, 32 Tage). Was du nicht weißt, kommt sofort wieder.")}
+  <div class=tiles>
+   <div class=tile><h3>Fällig</h3><div class=big>${due.length}</div><p class=muted>Dieses Jahr ${due.filter(isNow).length} · letztes Jahr ${due.filter(i=>!isNow(i)).length}</p><button class=btn data-act=review ${due.length?"":"disabled"}>Fällige wiederholen</button></div>
+   <div class=tile><h3>Zuletzt falsch</h3><div class=big>${wr.length}</div><p class=muted>Aufgaben, die du beim letzten Mal nicht wusstest.</p><button class=btn data-act=wrong ${wr.length?"":"disabled"}>Fehler üben</button></div>
+   <div class=tile><h3>Neu aus ${NOWL}</h3><div class=big>${nowNew.length}</div><p class=muted>Noch nie geübte Aufgaben aus diesem Jahr.</p><button class=btn data-act=newcards ${nowNew.length?"":"disabled"}>12 neue lernen</button></div>
+  </div>
+  <h3 class=lesh>Weitere Möglichkeiten</h3>
+  <div class=lrow><div><b>Endlos lernen</b><p>Läuft, bis du auf „Beenden“ tippst. Falsche und fällige Aufgaben kommen zuerst.</p></div><div class=row><button class="btn y" data-act=endlessnow>Dieses Jahr</button><button class="btn alt" data-act=endlessall>Alles</button></div></div>
+  <div class=lrow><div><b>Nur Vokabeln</b><p>Karteikarten, Auswahl oder selbst schreiben – nach Lektionen und Themen wählbar.</p></div><button class="btn alt" data-go="#vokabeln">Zu den Vokabeln</button></div>
+  <div class=lrow><div><b>Nebenbei: letztes Jahr</b><p>Gemischte Runde mit 12 Aufgaben aus Lesson I–V, als Stütze für die neuen Themen.</p></div><button class="btn alt" data-act=oldmix>Runde starten</button></div>`)}
+/* ---------- Vokabeln: nur Vokabeln lernen ---------- */
+const VMODES=[{id:"card",name:"Karteikarten",d:"Karte umdrehen und selbst sagen, ob du es wusstest"},{id:"mc",name:"Auswahl",d:"Aus vier Antworten die richtige wählen"},{id:"type",name:"Schreiben",d:"Deutsches Wort sehen, das englische selbst eintippen"}];
+const VDIRS=[{id:"en",name:"Englisch → Deutsch"},{id:"de",name:"Deutsch → Englisch"},{id:"mix",name:"Gemischt"}];
+const VST={new:"neu",wrong:"zuletzt falsch",due:"fällig",learn:"am Lernen",sure:"sicher"};
+let lastV=null;
+/* Auswahl gilt pro Gerät; ohne gespeicherte Auswahl: alle Themen dieses Jahres */
+function vSel(){const v=ls.get("met-vsel");return new Set(Array.isArray(v)?v.filter(T):TOPICS.filter(t=>t.year==="now").map(t=>t.id))}
+function vOpts(){const o=ls.get("met-vopt")||{};return {mode:VMODES.some(m=>m.id===o.mode)?o.mode:"card",dir:VDIRS.some(d=>d.id===o.dir)?o.dir:"mix"}}
+const vPool=sel=>ITEMS.filter(i=>i.k==="vocab"&&sel.has(i.t));
+function vState(i){const r=rec(i.id);if(!r)return "new";if(r.last===0)return "wrong";if(r.due<=Date.now())return "due";return r.b>=4?"sure":"learn"}
+function vLabel(sel){const now=TOPICS.filter(t=>t.year==="now");if(sel.size===now.length&&now.every(t=>sel.has(t.id)))return "dieses Jahr";if(sel.size===TOPICS.length)return "alle Themen";
+  const gs=lessonGroups(TOPICS.filter(t=>sel.has(t.id)),false),full=gs.every(g=>TOPICS.filter(t=>t.lesson===g.l).every(t=>sel.has(t.id)));
+  if(full&&gs.length<=3)return "Lesson "+gs.map(g=>g.l).join(", ");return sel.size===1?T([...sel][0]).short:sel.size+" Themen"}
+function vVokabeln(){
+  const sel=vSel(),o=vOpts(),pool=vPool(sel),cnt={new:0,wrong:0,due:0,learn:0,sure:0};pool.forEach(i=>cnt[vState(i)]++);
+  const groups=lessonGroups(TOPICS.filter(t=>t.year==="now"),true);const oldTs=byLessonOrder(TOPICS.filter(t=>t.year==="old"));
+  const chip=(label,ts,sub)=>{const on=ts.every(t=>sel.has(t.id)),some=ts.some(t=>sel.has(t.id));return `<button class="chip ${on?"on":some?"part":""}" data-act=vles data-ts="${ts.map(t=>t.id).join(",")}" aria-pressed=${on}>${label}${sub?` <span class=small>${sub}</span>`:""}</button>`};
+  const tck=t=>`<label class=ck><input type=checkbox name=vtop value="${t.id}" ${sel.has(t.id)?"checked":""}><span>${esc(t.short)} <span class="muted small">${t.vocab.length}</span></span></label>`;
+  const ord=new Map([...groups.flatMap(g=>g.ts),...oldTs].map((t,k)=>[t.id,k]));const rows=pool.slice().sort((x,y)=>ord.get(x.t)-ord.get(y.t)).map(i=>{const s=vState(i);return `<tr><td><b>${esc(i.en)}</b><span>${esc(T(i.t).short)} · L ${esc(T(i.t).lesson)}</span></td><td class=de><span>${esc(i.de)}</span></td><td><span class="sd st-${s}" title="${VST[s]}" aria-label="${VST[s]}"></span></td></tr>`}).join("");
+  view(`${pageHead("Vokabeln","Nur Vokabeln lernen: mit Karteikarten, Auswahl oder selbst schreiben. Was du nicht weißt, kommt bald wieder. Dein Fortschritt zählt genauso wie beim normalen Lernen.")}
+  <div class=grid2 style="grid-template-columns:minmax(0,6fr) minmax(0,6fr)">
+  <div>
+   <div class=panel><span class=eyebrow>Schritt 1</span><h3>Was willst du lernen?</h3>
+    <div class=chips>${groups.map(g=>chip("Lesson "+esc(g.l),g.ts)).join("")}${chip("Lesson I–V",oldTs,"letztes Jahr")}</div>
+    <div class=row style="margin-top:10px"><button class="btn alt" data-act=vall data-y=now style="min-height:36px;padding:8px 12px;font-size:14px">Ganzes Jahr</button><button class="btn alt" data-act=vall data-y=all style="min-height:36px;padding:8px 12px;font-size:14px">Alles</button><button class="btn alt" data-act=vall data-y=none style="min-height:36px;padding:8px 12px;font-size:14px">Keine</button></div>
+    <details class=vtd id=vtd><summary>Einzelne Themen wählen (${sel.size} gewählt)</summary>${groups.map(g=>`<h4>Lesson ${esc(g.l)}</h4><div class=cks>${g.ts.map(tck).join("")}</div>`).join("")}<h4>Lesson I–V · letztes Jahr</h4><div class=cks>${oldTs.map(tck).join("")}</div></details>
+    <div class=vcount><div>Ausgewählt<b>${pool.length}</b></div><div>Neu<b>${cnt.new}</b></div><div>Fällig / falsch<b>${cnt.due+cnt.wrong}</b></div><div>Sicher<b>${cnt.sure}</b></div></div>
+   </div>
+   <div class=panel style="margin-top:16px"><span class=eyebrow>Schritt 2</span><h3>Wie willst du lernen?</h3>
+    <div class=modes>${VMODES.map(m=>`<label class=mode><input type=radio name=vmode value=${m.id} ${o.mode===m.id?"checked":""}><span><b>${m.name}</b><span class="muted small">${m.d}</span></span></label>`).join("")}</div>
+    <fieldset class=seg id=vdirs ${o.mode==="type"?"disabled":""} aria-label="Richtung">${VDIRS.map(d=>`<label><input type=radio name=vdir value=${d.id} ${o.dir===d.id?"checked":""}><span>${d.name}</span></label>`).join("")}</fieldset>
+    <p class="muted small" id=vdirnote style="margin:8px 0 0">${o.mode==="type"?"Beim Schreiben siehst du immer das deutsche Wort und tippst das englische. Ein einzelner Tippfehler bei längeren Wörtern zählt als richtig.":"Richtung der Abfrage"}</p>
+    <div class=row style="margin-top:16px"><button class=btn data-act=vgo data-n=20 ${pool.length?"":"disabled"}>20 Vokabeln</button><button class="btn alt" data-act=vgo data-n=10 ${pool.length?"":"disabled"}>10 Vokabeln</button><button class="btn y" data-act=vendless ${pool.length?"":"disabled"}>Endlos</button></div>
+    <p class="muted small" id=vmsg style="margin:10px 0 0">${pool.length?"Zuletzt falsche und fällige Vokabeln kommen zuerst, danach neue.":"Wähle oben mindestens eine Lektion oder ein Thema aus."}</p>
+   </div>
+  </div>
+  <div class=panel><h3>Vokabelliste</h3>
+   <div class=row><input type=search id=vls placeholder="Suchen (Englisch oder Deutsch)" style="flex:1 1 200px"><label class=ck style="padding:0"><input type=checkbox id=vhide><span>Deutsch abdecken</span></label></div>
+   <div class=legend><span><i class="sd st-new"></i>neu</span><span><i class="sd st-learn"></i>am Lernen</span><span><i class="sd st-due"></i>fällig</span><span><i class="sd st-wrong"></i>zuletzt falsch</span><span><i class="sd st-sure"></i>sicher</span></div>
+   ${pool.length?`<div class="scroll vscroll"><table id=vlist class=vlist><thead><tr><th>English</th><th>Deutsch</th><th aria-label=Stand></th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted small" style="margin:8px 0 0">Mit „Deutsch abdecken“ kannst du dich selbst abfragen: Tippe auf ein Wort, um es aufzudecken.</p>`:`<p class=muted>Keine Themen ausgewählt.</p>`}
+  </div></div>`);
+  const ls_=$("#vls");if(ls_)ls_.oninput=e=>{const q=norm(e.target.value);document.querySelectorAll("#vlist tbody tr").forEach(r=>r.hidden=q&&!norm(r.textContent).includes(q))};
+  const vh=$("#vhide");if(vh){try{vh.checked=!!ls.get("met-vhide")}catch(e){}$("#vlist")?.classList.toggle("hide",vh.checked);vh.onchange=()=>{ls.set("met-vhide",vh.checked);$("#vlist")?.classList.toggle("hide",vh.checked);document.querySelectorAll("#vlist tr.show").forEach(r=>r.classList.remove("show"))}}
+}
+function vSetSel(sel){ls.set("met-vsel",[...sel]);const y=scrollY,open=$("#vtd")?.open;vVokabeln();if(open&&$("#vtd"))$("#vtd").open=true;scrollTo(0,y)}
+/* Reihenfolge: zuletzt falsch → fällig → neu → am längsten nicht geübt; etwas Zufall */
+function vPick(pool,n){const now=Date.now(),sc=i=>{const r=rec(i.id);if(!r)return 2+Math.random();if(r.last===0)return 4+Math.random();if(r.due<=now)return 3+Math.random();return Math.random()+(4-Math.min(r.b,4))*.2};
+  return shuf(pool.map(i=>[sc(i),i]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]))}
+function vStart_(n,endless){const sel=vSel(),pool=vPool(sel),o=vOpts();if(!pool.length){const m=$("#vmsg");if(m)m.textContent="Wähle oben mindestens eine Lektion oder ein Thema aus.";return}
+  lastV={n,endless};const title="Vokabeln · "+VMODES.find(m=>m.id===o.mode).name+" · "+vLabel(sel);
+  if(endless)startEndless(title,pool,o);else startSession(title,vPick(pool,n),"practice",undefined,o)}
 /* ---------- Prüfungsmodus (Kurzarbeit) ---------- */
 const LVL=[{name:"Leicht",test:"Vokabeln als Auswahl, Lückentexte mit Hinweis und Anfangsbuchstabe.",exam:"Vokabeln und Übersetzungen als Auswahl, Lückentexte mit Hinweis und Anfangsbuchstabe."},
   {name:"Mittel",test:"Vokabeln als Auswahl, Lückentexte mit Hinweis zum Selberschreiben.",exam:"Vokabeln und Sätze selbst schreiben, Lückentexte mit Hinweis, Auswahlfragen."},
@@ -969,6 +1200,9 @@ const LVL=[{name:"Leicht",test:"Vokabeln als Auswahl, Lückentexte mit Hinweis u
 const SEC=Object.fromEntries(EXAM.parts.map(p=>[p.id,"Teil "+p.id+" · "+p.name]));
 const partPts=p=>(p.n.vocab||0)+(p.n.gap||0)+(p.n.mc||0)+2*(p.n.trans||0);
 const fmtClock=ms=>{const s=Math.max(0,Math.ceil(ms/1e3));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+/* Abstand zweier Wörter (Tippfehler zählen): Einfügen, Löschen, Ersetzen */
+function lev(a,b){if(a===b)return 0;if(Math.abs(a.length-b.length)>1)return 2;let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
 function vAnswers(en){const out=new Set(),add=x=>{x=norm(x);if(x){out.add(x);out.add(x.replace(/^to /,""))}};
   add(en);add(en.replace(/\([^)]*\)/g," "));(en.match(/\(([^)]*)\)/g)||[]).forEach(m=>add(m.slice(1,-1)));en.split(/\s*[\/;,]\s*/).forEach(add);return out}
 /* Rotation: noch nie gestellte Fragen zuerst, danach die am längsten nicht gestellten (mit etwas Zufall). Gilt pro Konto auf allen Geräten. */
@@ -1090,14 +1324,14 @@ function examResult(){let pts=0,max=0;const sec={},by={},bad=[];
   <div class=panel><h3>Nach Teil</h3>${rows(Object.fromEntries(Object.entries(sec).map(([k,v])=>[SEC[k],v])))}<h3 style="margin-top:14px">Nach Thema</h3>${rows(Object.fromEntries(Object.entries(by).map(([k,v])=>[T(k).short,v])))}</div></div>
   <h3 style="margin-top:26px">Deine Fehler</h3>${bad.map(({x,p,mx})=>`<div class="fb bad"><div class=small>${esc(SEC[x.it.sec])} · ${p} / ${mx} P.</div><div>${esc(qOf(x.it))}</div><div class=small>Deine Antwort: ${esc(x.answered?(x.given||"–"):"nicht beantwortet")} · Richtig: <b>${esc(rOf(x.it))}</b></div></div>`).join("")||"<p>Keine Fehler. Stark!</p>"}</div>`);window.scrollTo(0,0)}
 function vTest(){
-  view(`<h2>Lernerfolgskontrolle</h2><p class=muted style="margin-top:-6px">15 Fragen, automatisch ausgewertet. Erst am Ende siehst du Ergebnis, Richtwert-Note und deine Fehler.</p>
-  <div class="panel exam" style="margin-top:16px"><div><h3 style="margin:0">Prüfungsmodus: ${esc(EXAM.title)}</h3><p class=muted style="margin:6px 0 0">${esc(EXAM.parts.map(p=>p.name).join(" · "))} · mit Zeitlimit, ohne Hilfe, Punkte und Note am Ende</p></div><button class="btn y" data-go="#pruefung">Zur Prüfung</button></div>
-  <div class=cards style="margin-top:16px">
-   <div class="panel"><h3>Dieses Jahr</h3><p class=muted>Nur ${NOWL}: ${esc(TOPICS.filter(t=>t.year==="now").map(t=>t.short).join(", "))}.</p><button class=btn data-act=test data-s=now>Start</button></div>
-   <div class="panel"><h3>Gemischt 70 / 30</h3><p class=muted>11 Fragen aus diesem Jahr, 4 aus dem letzten Jahr.</p><button class="btn y" data-act=test data-s=mix>Start</button></div>
-   <div class="panel"><h3>Ein Thema</h3><select id=tsel>${TOPICS.map(t=>`<option value="${t.id}">${esc(t.short)}${t.year==="now"?" (dieses Jahr)":""}</option>`).join("")}</select><button class="btn alt" style="margin-top:10px" data-act=test data-s=topic>Start</button></div>
+  view(`${pageHead("Test","Prüf dich ohne Hilfe: Erst am Ende siehst du Ergebnis, Richtwert-Note und deine Fehler. Vor jedem Test wählst du den Schwierigkeitsgrad.")}
+  <div class="hero exam"><div><span class=eyebrow>Prüfungsmodus</span><h3>${esc(EXAM.title)} · ${esc(EXAM.lesson)}</h3><p class=muted style="margin:6px 0 0">${esc(EXAM.parts.map(p=>p.name).join(" · "))} · mit Zeitlimit, ohne Hilfe, Punkte und Note am Ende</p></div><div class=row><button class=btn data-go="#pruefung">Zur Prüfung</button></div></div>
+  <h3 class=lesh>Schneller Test · 15 Fragen</h3><div class=tiles>
+   <div class=tile><h3>Dieses Jahr</h3><p class=muted>Nur ${NOWL}: ${esc(TOPICS.filter(t=>t.year==="now").map(t=>t.short).join(", "))}.</p><button class=btn data-act=test data-s=now>Start</button></div>
+   <div class=tile><h3>Gemischt 70 / 30</h3><p class=muted>11 Fragen aus diesem Jahr, 4 aus dem letzten Jahr.</p><button class="btn y" data-act=test data-s=mix>Start</button></div>
+   <div class=tile><h3>Ein Thema</h3><select id=tsel>${lessonGroups(TOPICS.filter(t=>t.year==="now"),true).map(g=>`<optgroup label="Lesson ${esc(g.l)}">${g.ts.map(t=>`<option value="${t.id}">${esc(t.short)}</option>`).join("")}</optgroup>`).join("")}<optgroup label="Letztes Jahr · Lesson I–V">${byLessonOrder(TOPICS.filter(t=>t.year==="old")).map(t=>`<option value="${t.id}">${esc(t.short)}</option>`).join("")}</optgroup></select><button class="btn alt" style="margin-top:10px" data-act=test data-s=topic>Start</button></div>
   </div>
-  <h3 style="margin-top:28px">Verlauf</h3>${P.tests.length?`<div class=scroll><table class=hist><thead><tr><th>Datum</th><th>Test</th><th>Richtig</th><th>%</th></tr></thead><tbody>${P.tests.map(x=>`<tr><td>${new Date(x.d).toLocaleDateString("de-DE")}</td><td>${esc(x.title)}</td><td>${x.ok}/${x.tot}</td><td><b>${Math.round(100*x.ok/x.tot)}</b></td></tr>`).join("")}</tbody></table></div>`:`<p class=muted>Noch keine Tests gemacht.</p>`}`)}
+  <h3 class=lesh>Verlauf</h3>${P.tests.length?`<div class=scroll><table class=hist><thead><tr><th>Datum</th><th>Test</th><th>Richtig</th><th>%</th></tr></thead><tbody>${P.tests.map(x=>`<tr><td>${new Date(x.d).toLocaleDateString("de-DE")}</td><td>${esc(x.title)}</td><td>${x.ok}/${x.tot}</td><td><b>${Math.round(100*x.ok/x.tot)}</b></td></tr>`).join("")}</tbody></table></div>`:`<p class=muted>Noch keine Tests gemacht.</p>`}`)}
 function buildTest(scope,tid){
   const pool=f=>freshSort(ITEMS.filter(i=>autoGradable(i)&&f(i)));
   if(scope==="topic")return {title:"Thementest: "+T(tid).short,items:shuf(pool(i=>i.t===tid).slice(0,15))};
@@ -1111,11 +1345,12 @@ function route(){
   if(!me){vLogin();return}
   {const was=wasLearning;wasLearning=learningView();if(wasLearning&&!was){lastAct=Date.now();pend=0}if(!wasLearning)pend=0}
   const h=location.hash||"#start";
+  document.body.classList.toggle("insession",h==="#session"&&!!S&&!S.done);
   if(h==="#session"&&S&&!S.done){setNav("");return}
   if(h==="#session"){location.hash="#start";return}
   if(h.startsWith("#thema-")){setNav("#lernen");vTopic(h.slice(7));return}
   setNav(h);
-  ({"#lernen":vLernen,"#wiederholen":vWiederholen,"#test":vTest,"#pruefung":vPruefung,"#klasse":vKlasse}[h]||vStart)();
+  ({"#lernen":vLernen,"#vokabeln":vVokabeln,"#wiederholen":vWiederholen,"#test":vTest,"#pruefung":vPruefung,"#klasse":vKlasse}[h]||vStart)();
   window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
@@ -1172,17 +1407,27 @@ function askLevel(go){pendTest=go;$("#lvlov")?.remove();const ov=document.create
 function curTheme(){const t=document.documentElement.dataset.theme;return t==="light"||t==="dark"?t:"light"}
 /* Knopf wechselt: Automatisch → Tag → Nacht → Automatisch */
 function drawThemeBtn(){const b=$("#themebtn");if(!b)return;const m=metThemeMode(),d=curTheme()==="dark";
-  b.textContent=m==="auto"?(d?"☾ Auto":"☀ Auto"):m==="dark"?"☾ Nacht":"☀ Tag";
+  b.innerHTML=`<span aria-hidden=true>${d?"☾":"☀"}</span><span class=st> ${m==="auto"?"Auto":m==="dark"?"Nacht":"Tag"}</span>`;
   b.title=m==="auto"?`Automatisch nach Uhrzeit (gerade ${d?"Nacht":"Tag"}). Antippen: immer Tag`:m==="light"?"Immer Tag. Antippen: immer Nacht":"Immer Nacht. Antippen: automatisch nach Uhrzeit";b.setAttribute("aria-label","Tag/Nacht: "+b.title)}
 drawThemeBtn();
 setInterval(()=>{if(metThemeMode()==="auto"&&metAutoTheme()!==curTheme()){metApplyTheme();drawThemeBtn()}},6e4);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){metApplyTheme();drawThemeBtn()}});
 function mixSave(){const v=[...document.querySelectorAll("input[name=mixt]:checked")].map(x=>x.value);ls.set("met-mix",v);const m=$("#mixmsg");if(m)m.textContent=(v.length?v.length+" Themen ausgewählt.":"Noch keine Themen ausgewählt.")+" „Endlos lernen“ läuft, bis du auf „Beenden“ tippst."}
-document.addEventListener("change",e=>{if(e.target.name==="mixt")mixSave()});
+document.addEventListener("change",e=>{if(e.target.name==="mixt")mixSave();
+  if(e.target.name==="vtop"){const sel=vSel();e.target.checked?sel.add(e.target.value):sel.delete(e.target.value);vSetSel(sel)}
+  if(e.target.name==="vmode"||e.target.name==="vdir"){const o=vOpts();o[e.target.name==="vmode"?"mode":"dir"]=e.target.value;ls.set("met-vopt",o);
+    const f=$("#vdirs");if(f)f.disabled=o.mode==="type";const n=$("#vdirnote");if(n)n.textContent=o.mode==="type"?"Beim Schreiben siehst du immer das deutsche Wort und tippst das englische. Ein einzelner Tippfehler bei längeren Wörtern zählt als richtig.":"Richtung der Abfrage"}});
+/* Vokabelliste: abgedeckte Wörter durch Antippen aufdecken */
+document.addEventListener("click",e=>{const td=e.target.closest(".vlist.hide td.de");if(td)td.parentElement.classList.toggle("show")});
 document.addEventListener("submit",e=>{
   if(e.target.id==="loginf"){e.preventDefault();login($("#namein").value);return}
-  if(e.target.id==="vtf"){e.preventDefault();const it=cur(),inp=$("#vtin");if(!inp||inp.disabled)return;inp.disabled=true;
-    const v=norm(inp.value).replace(/^to /,""),ok=!!v&&vAnswers(it.en).has(v);answer(ok,inp.value.trim());next();return}
+  if(e.target.id==="vtf"){e.preventDefault();const it=cur(),inp=$("#vtin");if(!inp||inp.disabled)return;
+    const raw=inp.value.trim(),v=norm(inp.value).replace(/^to /,""),acc=vAnswers(it.en);let ok=!!v&&acc.has(v);
+    if(S.mode==="test"||S.mode==="exam"){inp.disabled=true;answer(ok,raw);next();return}
+    /* Üben: mit Rückmeldung; ein einzelner Tippfehler bei längeren Wörtern zählt als richtig, mit Hinweis */
+    if(!raw)return;let near=false;if(!ok&&v.length>=5&&[...acc].some(a=>a.length>=5&&lev(a,v)<=1)){ok=true;near=true}
+    inp.disabled=true;inp.style.borderColor=ok?"var(--grn)":"var(--red)";answer(ok,raw);
+    feedback(ok,near?`Fast richtig – achte auf die Schreibweise: <b>${esc(it.en)}</b>`:ok&&norm(raw)!==norm(it.en)?`Ganz: <b>${esc(it.en)}</b>`:"");return}
   if(e.target.id!=="gapf")return;e.preventDefault();
   const it=cur(),inp=$("#gapin");if(!inp||inp.disabled)return;
   const val=inp.value,ok=it.a.split("/").map(norm).includes(norm(val));
@@ -1234,6 +1479,11 @@ document.addEventListener("click",e=>{
   else if(a==="mixgo"||a==="mixendless"){const x=mixItems();if(!x.sel.length){$("#mixmsg").textContent="Wähle zuerst mindestens ein Thema aus.";return}
     const pre=x.m==="cards"?"Vokabeln: ":x.m==="trans"?"Übersetzen: ":"";
     if(a==="mixgo")startSession("Auswahl: "+pre+x.label,shuf(x.its).slice(0,25),"practice");else startEndless("Endlos: "+pre+x.label,x.its)}
+  else if(a==="vles"){const ts=b.dataset.ts.split(","),sel=vSel(),on=ts.every(t=>sel.has(t));ts.forEach(t=>on?sel.delete(t):sel.add(t));vSetSel(sel)}
+  else if(a==="vall"){const y=b.dataset.y;vSetSel(new Set(y==="none"?[]:TOPICS.filter(t=>y==="all"||t.year===y).map(t=>t.id)))}
+  else if(a==="vgo")vStart_(+b.dataset.n||20,false);
+  else if(a==="vendless")vStart_(0,true);
+  else if(a==="vagain"){const l=lastV||{n:20};vStart_(l.n||20,!!l.endless)}
   else if(a==="pickprofile")login(b.dataset.name);
   else if(a==="import"){b.disabled=true;doImport().finally(()=>{b.disabled=false})}
   else if(a==="backup")doBackup();
@@ -1256,7 +1506,7 @@ function learningView(){const h=location.hash;return !!me&&((h==="#session"&&!!S
 function commit(){if(!me||pend<1){pend=0;return}const t=tdata(),k=dayKey(Date.now());t.total+=pend;t.days[k]=(t.days[k]||0)+pend;pend=0;
   const ks=Object.keys(t.days).sort();while(ks.length>120)delete t.days[ks.shift()];save()}
 function act(){if(!learningView())return;const now=Date.now();if(lastAct&&now-lastAct<=IDLE*1e3)commit();else pend=0;lastAct=now}
-function drawTimer(){const el=$("#tmr");if(!el)return;el.textContent="Lernzeit heute "+fmtDur((timeOf(P).days[dayKey(Date.now())]||0)+pend);
+function drawTimer(){const el=$("#tmr");if(!el)return;el.innerHTML="<span class=tl>Lernzeit heute </span>"+fmtDur((timeOf(P).days[dayKey(Date.now())]||0)+pend);
   $("#tdot").classList.toggle("on",timing);$("#tdot").title=timing?"Zählt gerade":"Pausiert"}
 setInterval(()=>{
   const lv=learningView(),idle=!lastAct||Date.now()-lastAct>IDLE*1e3;
