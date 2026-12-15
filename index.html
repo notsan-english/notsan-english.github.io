@@ -20,7 +20,7 @@
 --page:light-dark(#fafafa,#0a0a0a);--bg:light-dark(#ffffff,#111111);--panel:light-dark(#ffffff,#111111);
 --fill:light-dark(#f4f4f5,#1c1c1c);--fill2:light-dark(#e9e9ec,#2a2a2a);--seg:light-dark(#ffffff,#2e2e2e);
 --ink:light-dark(#171717,#ededed);--mute:light-dark(#666666,#a1a1a1);--line:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.09));--line2:light-dark(rgba(0,0,0,.14),rgba(255,255,255,.16));--quiet:light-dark(#b4b4b8,#4a4a4a);
---red:light-dark(#d70015,#ff4d4f);--redd:light-dark(#b00012,#ff6b6d);--redbg:light-dark(#fdeeef,#2a1214);--ring:light-dark(rgba(23,23,23,.14),rgba(237,237,237,.22));
+--red:light-dark(#d70015,#ff4d4f);--redd:light-dark(#b00012,#ff6b6d);--redbg:light-dark(#fdeeef,#2a1214);--yel:#eeff00;--yelb:#c2d100;--yelink:#3a3f00;--yelfill:rgba(255,255,255,.62);--ring:light-dark(rgba(23,23,23,.14),rgba(237,237,237,.22));
 --grn:light-dark(#1a7f37,#3fb950);--grnbg:light-dark(#ecf7ef,#0f2416);
 --hair:light-dark(rgba(0,0,0,.075),rgba(255,255,255,.085));--hair2:light-dark(rgba(0,0,0,.13),rgba(255,255,255,.15));--hair3:light-dark(rgba(0,0,0,.16),rgba(255,255,255,.2));
 --shc:light-dark(rgba(0,0,0,.05),rgba(0,0,0,.5));--popc:light-dark(rgba(0,0,0,.18),rgba(0,0,0,.75));
@@ -209,6 +209,21 @@ input:focus,textarea:focus,select:focus{outline:none;box-shadow:inset 0 0 0 1px 
 /* ---------- Dialoge: Hintergrund blendet ein, Fenster wächst von .96 (zentriert), Schließen schneller als Öffnen ---------- */
 #rsov,#lvlov,#newsov{position:fixed;inset:0;z-index:60;background:rgb(0 0 0/.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;padding:16px;overflow-y:auto;overscroll-behavior:contain;transition:opacity .2s ease}
 #lvlov{z-index:50}#newsov{z-index:55}
+.prep{--ink:#151600;--mute:#3a3f00;--fill2:rgba(0,0,0,.16);color:var(--ink);background:var(--yel);border:2px solid var(--yelb);border-radius:20px;padding:20px 22px 18px;margin:0 0 26px;box-shadow:0 10px 30px -12px rgba(200,220,0,.75),0 2px 6px rgba(0,0,0,.08)}
+.prep{animation:prepPulse 1.1s ease-in-out infinite}
+@keyframes prepPulse{0%,100%{background-color:#eeff00;border-color:#c2d100;box-shadow:0 0 0 0 rgba(238,255,0,0),0 2px 6px rgba(0,0,0,.08)}50%{background-color:#f9ff7a;border-color:#dfff00;box-shadow:0 0 0 10px rgba(230,255,0,.55),0 0 60px 18px rgba(214,255,0,.75)}}
+.prep .eyebrow::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#e3000f;margin-right:8px;vertical-align:1px;animation:prepDot 1.1s steps(2,jump-none) infinite}
+@keyframes prepDot{0%{opacity:1}100%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.prep,.prep .eyebrow::before{animation:none}}
+.prep .btn.y{background:#171300;color:#fff;border-color:#171300}.prep .btn.y:hover{background:#000}
+.prep .row .btn.alt{background:rgba(255,255,255,.78);color:#171300;border:1px solid rgba(0,0,0,.2)}.prep .row .btn.alt:hover{background:#fff}
+.prep .eyebrow{color:var(--yelink)}.prep h2{margin:4px 0 4px;font-size:26px}.prep .lead{margin:0;color:var(--ink);max-width:62ch}
+.prep .pst{display:flex;gap:10px 26px;flex-wrap:wrap;margin:14px 0 16px}.prep .pst div{font-size:13px;color:var(--yelink)}.prep .pst b{display:block;font-size:26px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
+.prep details{margin-top:14px;border-top:1px solid var(--yelb);padding-top:10px}.prep summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--yelink);list-style:none;display:flex;justify-content:space-between;gap:8px}.prep summary::-webkit-details-marker{display:none}.prep summary::after{content:"▾";transition:transform .2s}.prep details[open] summary::after{transform:rotate(180deg)}
+.pparts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.pp{display:flex;align-items:center;gap:10px;background:var(--yelfill);border:1px solid rgba(0,0,0,.16);border-radius:12px;padding:9px 12px;text-align:left;cursor:pointer;font:inherit;color:var(--ink);min-height:44px}
+.pp:hover{border-color:#171300;background:rgba(255,255,255,.85)}.pp .nm{flex:1;min-width:0;font-size:14px;line-height:1.3}.pp .pc{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pp .bar{width:54px;height:6px;border-radius:3px;background:var(--fill2);flex:none;overflow:hidden}.pp .bar i{display:block;height:100%;background:var(--ink);border-radius:3px}
 #newsov .panel{position:relative;max-height:calc(100dvh - 32px);overflow-y:auto}
 #newsov h2{font-size:22px;margin:4px 36px 4px 0}#newsov .ns{margin-top:16px}#newsov .ns h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
 #newsov ul{margin:0;padding-left:18px}#newsov li{margin:4px 0}#newsov .nlink{color:var(--red);text-decoration:underline;text-underline-offset:2px}
@@ -783,16 +798,22 @@ function timeOf(x){const t=x&&x.time&&typeof x.time==="object"?x.time:{},raw=t.d
 /* Login-Zeiten: cur = Beginn des aktuellen Besuchs, prev = Beginn des vorherigen (geräteübergreifend zusammengeführt). */
 function mergeLogin(...a){const v=[...new Set(a.flatMap(l=>l&&typeof l==="object"?[num(l.cur),num(l.prev)]:[]).filter(Boolean))].sort((x,y)=>y-x);return v.length?{cur:v[0],prev:v[1]||0}:null}
 /* Ein neuer Besuch zählt erst nach 30 Minuten ohne Aktivität. Nur lokal setzen, es wird beim nächsten Abgleich mit hochgeladen. */
+/* ---------- Prüfungszeit ----------
+   Prüfungstraining (gelbes Feld auf der Übersicht) und Probe-Kurzarbeit gibt es nur bis Do, 17.12.2026, 10:00 Uhr deutscher Zeit (MEZ = UTC+1).
+   Danach verschwinden beide automatisch; gespeicherte Ergebnisse bleiben erhalten. */
+const EXAM_END=Date.UTC(2026,11,17,9,0,0);
+const examOn=()=>Date.now()<EXAM_END;
 /* ---------- Update-Meldung ----------
    Nach jedem Update hier einen neuen Eintrag mit neuer id (Datum, bei mehreren am Tag mit Buchstabe: 2026-12-14b) anlegen.
    Angezeigt wird nur die neueste Meldung, einmal pro Konto. Weggeklickt wird im Konto gespeichert (P.news = id), gilt also auf allen Geräten.
    t = Themen-id (Link zum Thema), h = Bereich (Link), x = reiner Text. exam = Stand der Probe-Kurzarbeit. */
-const NEWS={id:"2026-12-14c",date:"14. Dezember 2026",
+const NEWS={id:"2026-12-15",date:"15. Dezember 2026",
   sections:[
+    ["Neu: Prüfungstraining",[{h:"#start",l:"Prüfungstraining",x:"das gelbe Feld ganz oben auf der Übersicht. Damit lernst du gezielt die Themen der Kurzarbeit, mit Feedback nach jeder Aufgabe. Es gibt das Feld bis Do., 17.12., 10 Uhr."}],{examOnly:true}],
     ["Neue Themen · Lesson X",[{t:"resp"},{t:"consent"},{t:"preg"}]],
-    ["Ergänzt",[{t:"opqrst",x:"neuer Abschnitt „Prompting – gezielt nachfragen“ mit Übungen"},{t:"verbs",x:"neue Übung: raise awareness, manage a disease, stress / pain / fluid management"},{t:"heart",x:"neue Fragen zum ACS-Arbeitsblatt (vier Herzkammern, Ursachen für einen Spasmus)"}]],
-    ["Neu auf der Seite",[{h:"#vokabeln",l:"Vokabeln",x:"nur Vokabeln lernen: Karteikarten, Auswahl oder selbst schreiben, nach Lektion oder Thema"},{x:"Die Bereiche heißen jetzt Übersicht, Lernen, Vokabeln, Wiederholen und Prüfung."}]]],
-  exam:{changed:true,note:"Die Probe-Kurzarbeit ist jetzt auf die Themen der nächsten Kurzarbeit umgestellt. Dein Verlauf startet dort neu, deine alten Ergebnisse bleiben gespeichert."}};
+    ["Ergänzt",[{t:"opqrst",x:"neuer Abschnitt „Prompting – gezielt nachfragen“ mit Übungen"},{t:"verbs",x:"neue Übung: raise awareness, manage a disease, stress / pain / fluid management"},{t:"heart",x:"neue Fragen zum ACS-Arbeitsblatt"}]],
+    ["Neu auf der Seite",[{h:"#vokabeln",l:"Vokabeln",x:"nur Vokabeln lernen: Karteikarten, Auswahl oder selbst schreiben"}]]],
+  exam:{changed:false,note:"Die Probe-Kurzarbeit gibt es bis Do., 17.12., 10 Uhr. Danach verschwindet sie vorerst."}};
 const newsSeen=()=>typeof P.news==="string"&&P.news>=NEWS.id;
 function newsItem(i){const t=i.t?T(i.t):null;
   const link=t?`<a class=nlink href="#thema-${t.id}" data-act=newsgo data-h="#thema-${t.id}">${esc(t.title)}</a>`:i.h?`<a class=nlink href="${i.h}" data-act=newsgo data-h="${i.h}">${esc(i.l)}</a>`:"";
@@ -803,8 +824,8 @@ function newsCheck(){const o=$("#newsov");
   const ex=NEWS.exam;
   ov.innerHTML=`<div class=panel role=dialog aria-modal=true aria-labelledby=newsh><button class=nx data-act=newsok aria-label="Meldung schließen">×</button>
   <span class=eyebrow>Update · ${esc(NEWS.date)}</span><h2 id=newsh>Was ist neu?</h2>
-  ${NEWS.sections.map(([h,l])=>`<div class=ns><h3>${esc(h)}</h3><ul>${l.map(newsItem).join("")}</ul></div>`).join("")}
-  <div class=ns><h3>Probe-Kurzarbeit</h3><div class=exam><p style="margin:0"><b>${ex.changed?"Neu:":"Unverändert:"} ${esc(EXAM.title)} · ${esc(EXAM.lesson)}</b></p><p class="muted small" style="margin:4px 0 0">Themen: ${esc(EXAM.parts.map(p=>p.name).join(" · "))}</p>${ex.note?`<p class=small style="margin:6px 0 0">${esc(ex.note)}</p>`:""}${ex.changed?`<p class=small style="margin:6px 0 0"><a class=nlink href="#pruefung" data-act=newsgo data-h="#pruefung">Zur Probe-Kurzarbeit</a></p>`:""}</div></div>
+  ${NEWS.sections.filter(x=>!(x[2]&&x[2].examOnly&&!examOn())).map(([h,l])=>`<div class=ns><h3>${esc(h)}</h3><ul>${l.map(newsItem).join("")}</ul></div>`).join("")}
+  ${examOn()?`<div class=ns><h3>Probe-Kurzarbeit</h3><div class=exam><p style="margin:0"><b>${ex.changed?"Neu:":"Unverändert:"} ${esc(EXAM.title)} · ${esc(EXAM.lesson)}</b></p><p class="muted small" style="margin:4px 0 0">Themen: ${esc(EXAM.parts.map(p=>p.name).join(" · "))}</p>${ex.note?`<p class=small style="margin:6px 0 0">${esc(ex.note)}</p>`:""}${ex.changed?`<p class=small style="margin:6px 0 0"><a class=nlink href="#pruefung" data-act=newsgo data-h="#pruefung">Zur Probe-Kurzarbeit</a></p>`:""}</div></div>`:""}
   <div class=row style="margin-top:18px"><button class=btn data-act=newsok>Verstanden</button></div></div>`;
   ov.addEventListener("click",e=>{if(e.target===ov)newsDone()});document.body.appendChild(ov);ov.querySelector(".btn").focus({preventScroll:true})}
 function newsDone(go){if(me&&!newsSeen()){P.news=NEWS.id;save()}closeOv($("#newsov"));if(go)location.hash=go}
@@ -1079,7 +1100,7 @@ function finish(){
     const wrongV=S.vk?[...new Map(S.res.filter(r=>!r.ok).map(r=>[r.it.id,r.it])).values()]:[];
     view(`<div class=q><div class=panel><h2>${S.endless?"Runde beendet":"Geschafft!"}</h2><p>${S.endless?`${S.res.length} ${S.vk?"Vokabeln":"Aufgaben"} beantwortet. `:""}<b>${ok} von ${tot}</b> ${S.vk?"Vokabeln":"automatisch geprüften Aufgaben"} richtig${tot?` (${pct} %)`:""}. Was du nicht wusstest, kommt beim Wiederholen bald wieder dran.</p>
     ${wrongV.length?`<h3 style="margin-top:18px">Noch üben</h3><div class=scroll><table><tbody>${wrongV.map(i=>`<tr><td><b>${esc(i.en)}</b></td><td>${esc(i.de)}</td></tr>`).join("")}</tbody></table></div>`:""}
-    <div class=row style="margin-top:16px">${S.vk?`<button class=btn data-act=vagain>Noch eine Runde</button><button class="btn alt" data-go="#vokabeln">Zu den Vokabeln</button>`:`<button class=btn data-go="#start">Zur Übersicht</button><button class="btn alt" data-go="#test">Zur Prüfung</button>`}</div></div></div>`)}
+    <div class=row style="margin-top:16px">${S.vk?`<button class=btn data-act=vagain>Noch eine Runde</button><button class="btn alt" data-go="#vokabeln">Zu den Vokabeln</button>`:`${S.prep&&examOn()?`<button class=btn data-act=prepgo data-p="${S.prep==="all"?"":S.prep}" data-n=${S.prep==="all"?20:12}>Noch eine Runde</button><button class="btn alt" data-go="#start">Zur Übersicht</button>`:`<button class=btn data-go="#start">Zur Übersicht</button><button class="btn alt" data-go="#test">Zur Prüfung</button>`}`}</div></div></div>`)}
   S.done=true;
 }
 
@@ -1099,6 +1120,26 @@ function lageRows(list){return list.map(t=>{const m=mastery(t.id);return `<div c
 function lessonGroups(ts,desc){const g=[];byLessonOrder(ts).forEach(t=>{const last=g[g.length-1];if(last&&last.l===t.lesson)last.ts.push(t);else g.push({l:t.lesson,ts:[t]})});return desc?g.reverse():g}
 const pageHead=(title,lead)=>`<div class=ph><h2>${title}</h2>${lead?`<p class=lead>${lead}</p>`:""}</div>`;
 const pctNow=()=>{const its=ITEMS.filter(isNow);let s=0;its.forEach(i=>{const r=rec(i.id);if(r)s+=Math.min(r.b,4)/4});return Math.round(100*s/its.length)};
+/* ---------- Prüfungstraining ----------
+   Üben mit Feedback zu allen Teilen der Kurzarbeit. Reihenfolge: zuletzt falsch → fällig → neu → am wenigsten sicher.
+   Die Teile wechseln sich ab, damit jede Runde alle Themen abdeckt. Zählt wie normales Lernen (Karteikasten). */
+const prepItems=pid=>{const ps=pid?[partOf(pid)].filter(Boolean):EXAM.parts,seen=new Set(),out=[];ps.forEach(p=>partItems(p).forEach(i=>{if(i.k!=="gcs"&&!seen.has(i.id)){seen.add(i.id);out.push(i)}}));return out};
+function prepPick(pid,n){const now=Date.now(),sc=i=>{const r=rec(i.id);if(!r)return 2+Math.random();if(r.last===0)return 4+Math.random();if(r.due<=now)return 3+Math.random();return Math.random()+(4-Math.min(r.b,4))*.2};
+  const ps=pid?[partOf(pid)]:EXAM.parts,used=new Set(),pools=ps.map(p=>partItems(p).filter(i=>i.k!=="gcs").map(i=>[sc(i),i]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])),out=[];let k=0;
+  while(out.length<n&&pools.some(x=>x.length)){const pl=pools[k++%pools.length];while(pl.length){const i=pl.shift();if(!used.has(i.id)){used.add(i.id);out.push(i);break}}}
+  return shuf(out)}
+function prepGo(pid,n,endless){if(!examOn()){location.hash="#start";return}const p=pid?partOf(pid):null,title="Prüfungstraining"+(p?" · Teil "+p.id+" · "+p.name:"");
+  if(endless)startEndless(title+" · endlos",prepItems(pid));else startSession(title,prepPick(pid,n),"practice");if(S)S.prep=pid||"all"}
+function prepBox(){const its=prepItems(),now=Date.now();let s=0,wrong=0,due=0,neu=0;
+  its.forEach(i=>{const r=rec(i.id);if(!r){neu++;return}s+=Math.min(r.b,4)/4;if(r.last===0)wrong++;else if(r.due<=now)due++});
+  const pct=its.length?Math.round(100*s/its.length):0,d0=new Date();d0.setHours(0,0,0,0);
+  const left=Math.round((new Date(2026,11,17)-d0)/DAY),when=left<=0?"heute":left===1?"morgen":"in "+left+" Tagen";
+  return `<section class=prep aria-labelledby=preph><span class=eyebrow>Kurzarbeit-Vorbereitung · noch bis Do., 17.12., 10 Uhr (${when})</span><h2 id=preph>Prüfungstraining</h2>
+  <p class=lead>Lern gezielt die ${EXAM.parts.length} Teile der Kurzarbeit, mit Feedback nach jeder Aufgabe. Was du falsch hattest oder was fällig ist, kommt zuerst.</p>
+  <p class=small style="margin:10px 0 0;max-width:80ch"><b>Themen der Kurzarbeit:</b> ${esc(EXAM.parts.map(p=>p.name).join(" · "))}</p>
+  <div class=pst><div><b>${pct} %</b>sicher</div><div><b>${wrong}</b>zuletzt falsch</div><div><b>${due}</b>fällig</div><div><b>${neu}</b>noch nie geübt</div></div>
+  <div class=row><button class="btn y" data-act=prepgo data-n=20>20 Aufgaben lernen</button><button class="btn alt" data-act=prepgo data-endless=1>Endlos lernen</button><button class="btn alt" data-go="#pruefung">Probe-Kurzarbeit</button></div>
+  <details><summary><span>Einzelne Teile lernen</span></summary><div class=pparts>${EXAM.parts.map(p=>{const m=partMastery(p);return `<button class=pp data-act=prepgo data-p="${p.id}" data-n=12><span class=nm><b>Teil ${p.id}</b> · ${esc(p.name)}</span><span class=bar><i style="width:${Math.max(m,2)}%"></i></span><span class=pc>${m} %</span></button>`}).join("")}</div></details></section>`}
 function vStart(){
   const due=dueItems(),dn=due.filter(isNow).length,nowNew=ITEMS.filter(i=>isNow(i)&&!rec(i.id)),last=P.tests[0];
   const nowT=TOPICS.filter(t=>t.year==="now"),old=TOPICS.filter(t=>t.year==="old"),groups=lessonGroups(nowT,true);
@@ -1109,7 +1150,7 @@ function vStart(){
     :freshT.length?{e:"Neu hinzugekommen",h:`Lesson ${esc(newest.l)}: ${freshT.length} neue ${freshT.length===1?"Thema":"Themen"}`,p:esc(freshT.map(x=>x.short).join(" · ")),b:`<button class=btn data-topic="${freshT[0].id}">Mit „${esc(freshT[0].short)}“ anfangen</button>`,k:"fresh"}
     :nowNew.length?{e:"Als Nächstes",h:"Neue Aufgaben lernen",p:`${nowNew.length} Aufgaben aus ${NOWL} hast du noch nie geübt.`,b:`<button class=btn data-act=newcards>12 neue lernen</button>`,k:"new"}
     :{e:"Alles erledigt",h:"Prüf dich mit einer Kurzprüfung",p:"Alles ist wiederholt. 15 Fragen ohne Hilfe zeigen dir, was wirklich sitzt.",b:`<button class=btn data-act=quicktest>Kurzprüfung starten</button>`,k:"test"};
-  view(`<div class=ph><span class=eyebrow>${esc(new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}))}</span><h2>Hallo ${esc(firstName(me.name))}</h2></div>
+  view(`${examOn()?prepBox():""}<div class=ph><span class=eyebrow>${esc(new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}))}</span><h2>Hallo ${esc(firstName(me.name))}</h2></div>
   <div class=hero><div><span class=eyebrow>${nx.e}</span><h3>${nx.h}</h3><p>${nx.p}</p></div><div class=row>${nx.b}</div></div>
   <div class=more><button class="btn alt" data-go="#vokabeln">Vokabeln lernen</button>${nx.k!=="test"?`<button class="btn alt" data-act=quicktest>Kurzprüfung</button>`:""}${nx.k!=="new"&&nowNew.length?`<button class="btn alt" data-act=newcards>Neue Karten</button>`:""}<button class="btn alt" data-act=endlessnow>Endlos lernen</button></div>
   <div class=kpis>
@@ -1124,7 +1165,6 @@ function vStart(){
     <details class=oldsec style="margin-top:22px"><summary><span><b>Letztes Jahr · Lesson I–V</b><span class="muted small">${old.length} Themen als Stütze</span></span></summary><div style="padding-bottom:12px">${lageRows(old)}</div></details>
    </div>
    <div>${timePanel().replace('style="margin-top:16px"','')}
-    <div class=panel style="margin-top:16px"><span class=eyebrow>Probe-Kurzarbeit</span><h3>${esc(EXAM.title)} · ${esc(EXAM.lesson)}</h3><p class="muted small" style="margin-top:0">${esc(EXAM.parts.map(p=>p.name).join(" · "))}</p><button class="btn y" data-go="#pruefung">Zur Probe-Kurzarbeit</button></div>
    </div></div>`)}
 function timePanel(){
   const t=timeOf(P),days=[...Array(7)].map((_,i)=>{const d=Date.now()-(6-i)*DAY;return {k:dayKey(d),l:new Date(d).toLocaleDateString("de-DE",{weekday:"short"}),s:t.days[dayKey(d)]||0}});
@@ -1365,7 +1405,7 @@ function examResult(){let pts=0,max=0;const sec={},by={},bad=[];
   <h3 style="margin-top:26px">Deine Fehler</h3>${bad.map(({x,p,mx})=>`<div class="fb bad"><div class=small>${esc(SEC[x.it.sec])} · ${p} / ${mx} P.</div><div>${esc(qOf(x.it))}</div><div class=small>Deine Antwort: ${esc(x.answered?(x.given||"–"):"nicht beantwortet")} · Richtig: <b>${esc(rOf(x.it))}</b></div></div>`).join("")||"<p>Keine Fehler. Stark!</p>"}</div>`);window.scrollTo(0,0)}
 function vTest(){
   view(`${pageHead("Prüfung","Prüf dich ohne Hilfe wie in der echten Kurzarbeit: Erst am Ende siehst du Ergebnis, Richtwert-Note und deine Fehler. Vor jedem Start wählst du den Schwierigkeitsgrad.")}
-  <div class="hero exam"><div><span class=eyebrow>Probe-Kurzarbeit</span><h3>${esc(EXAM.title)} · ${esc(EXAM.lesson)}</h3><p class=muted style="margin:6px 0 0">${esc(EXAM.parts.map(p=>p.name).join(" · "))} · mit Zeitlimit, ohne Hilfe, Punkte und Note am Ende</p></div><div class=row><button class=btn data-go="#pruefung">Probe-Kurzarbeit öffnen</button></div></div>
+  ${examOn()?`<div class="hero exam"><div><span class=eyebrow>Probe-Kurzarbeit</span><h3>${esc(EXAM.title)} · ${esc(EXAM.lesson)}</h3><p class=muted style="margin:6px 0 0">${esc(EXAM.parts.map(p=>p.name).join(" · "))} · mit Zeitlimit, ohne Hilfe, Punkte und Note am Ende</p></div><div class=row><button class=btn data-go="#pruefung">Probe-Kurzarbeit öffnen</button></div></div>`:""}
   <h3 class=lesh>Kurzprüfung · 15 Fragen</h3><div class=tiles>
    <div class=tile><h3>Dieses Jahr</h3><p class=muted>Nur ${NOWL}: ${esc(TOPICS.filter(t=>t.year==="now").map(t=>t.short).join(", "))}.</p><button class=btn data-act=test data-s=now>Start</button></div>
    <div class=tile><h3>Gemischt 70 / 30</h3><p class=muted>11 Fragen aus diesem Jahr, 4 aus dem letzten Jahr.</p><button class="btn y" data-act=test data-s=mix>Start</button></div>
@@ -1388,12 +1428,14 @@ function route(){
   document.body.classList.toggle("insession",h==="#session"&&!!S&&!S.done);
   if(h==="#session"&&S&&!S.done){setNav("");return}
   if(h==="#session"){location.hash="#start";return}
+  if(h==="#pruefung"&&!examOn()){location.hash="#test";return}
   if(h.startsWith("#thema-")){setNav("#lernen");vTopic(h.slice(7));return}
   setNav(h);
   ({"#lernen":vLernen,"#vokabeln":vVokabeln,"#wiederholen":vWiederholen,"#test":vTest,"#pruefung":vPruefung,"#klasse":vKlasse}[h]||vStart)();
   window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
+{let wasOn=examOn();setInterval(()=>{if(wasOn&&!examOn()){wasOn=false;if(me&&!(S&&!S.done))route()}},15e3)}
 /* Seitenwechsel: kurzes Einblenden (häufig gesehen, daher nur 180 ms und 4 px) */
 const lessMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 addEventListener("hashchange",()=>{const v=$("#view");if(!v||!v.animate)return;
@@ -1503,6 +1545,7 @@ document.addEventListener("click",e=>{
   else if(a==="rsno"){closeOv($("#rsov"))}
   else if(a==="lvlno"){pendTest=null;closeOv($("#lvlov"))}
   else if(a==="newsok")newsDone();
+  else if(a==="prepgo")prepGo(b.dataset.p||"",+b.dataset.n||20,!!b.dataset.endless);
   else if(a==="newsgo")newsDone(b.dataset.h);
   else if(a==="retest"){location.hash="#test"}
   else if(a==="exstart")startExam();
