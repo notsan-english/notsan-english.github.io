@@ -807,28 +807,26 @@ const examOn=()=>Date.now()<EXAM_END;
    Nach jedem Update hier einen neuen Eintrag mit neuer id (Datum, bei mehreren am Tag mit Buchstabe: 2026-12-14b) anlegen.
    Angezeigt wird nur die neueste Meldung, einmal pro Konto. Weggeklickt wird im Konto gespeichert (P.news = id), gilt also auf allen Geräten.
    t = Themen-id (Link zum Thema), h = Bereich (Link), x = reiner Text. exam = Stand der Probe-Kurzarbeit. */
-const NEWS={id:"2026-12-15",date:"15. Dezember 2026",
-  sections:[
-    ["Neu: Prüfungstraining",[{h:"#start",l:"Prüfungstraining",x:"das gelbe Feld ganz oben auf der Übersicht. Damit lernst du gezielt die Themen der Kurzarbeit, mit Feedback nach jeder Aufgabe. Es gibt das Feld bis Do., 17.12., 10 Uhr."}],{examOnly:true}],
-    ["Neue Themen · Lesson X",[{t:"resp"},{t:"consent"},{t:"preg"}]],
-    ["Ergänzt",[{t:"opqrst",x:"neuer Abschnitt „Prompting – gezielt nachfragen“ mit Übungen"},{t:"verbs",x:"neue Übung: raise awareness, manage a disease, stress / pain / fluid management"},{t:"heart",x:"neue Fragen zum ACS-Arbeitsblatt"}]],
-    ["Neu auf der Seite",[{h:"#vokabeln",l:"Vokabeln",x:"nur Vokabeln lernen: Karteikarten, Auswahl oder selbst schreiben"}]]],
-  exam:{changed:false,note:"Die Probe-Kurzarbeit gibt es bis Do., 17.12., 10 Uhr. Danach verschwindet sie vorerst."}};
-const newsSeen=()=>typeof P.news==="string"&&P.news>=NEWS.id;
+const NEWS={id:"2026-12-16",date:"16. Dezember 2026",
+  sections:[["Behoben",[{x:"Das Problem mit den Buttons ist behoben: Alle Buttons lassen sich jetzt wieder ganz normal mit einem Klick drücken."}]]],
+  exam:null};
+/* NEWSX = neuere Meldung, die eine schon offene Seite vom Server geholt hat (siehe "Neue Version erkennen") */
+let NEWSX=null;const curNews=()=>NEWSX||NEWS;
+const newsSeen=()=>typeof P.news==="string"&&P.news>=curNews().id;
 function newsItem(i){const t=i.t?T(i.t):null;
   const link=t?`<a class=nlink href="#thema-${t.id}" data-act=newsgo data-h="#thema-${t.id}">${esc(t.title)}</a>`:i.h?`<a class=nlink href="${i.h}" data-act=newsgo data-h="${i.h}">${esc(i.l)}</a>`:"";
   return `<li>${link}${link&&i.x?": ":""}${i.x?esc(i.x):""}</li>`}
 function newsCheck(){const o=$("#newsov");
   if(!me||newsSeen()||location.hash==="#session"||$("#lvlov")||$("#rsov")){if(o&&(!me||newsSeen()))o.remove();return}
   if(o)return;const ov=document.createElement("div");ov.id="newsov";
-  const ex=NEWS.exam;
+  const N=curNews(),ex=NEWSX?null:N.exam;
   ov.innerHTML=`<div class=panel role=dialog aria-modal=true aria-labelledby=newsh><button class=nx data-act=newsok aria-label="Meldung schließen">×</button>
-  <span class=eyebrow>Update · ${esc(NEWS.date)}</span><h2 id=newsh>Was ist neu?</h2>
-  ${NEWS.sections.filter(x=>!(x[2]&&x[2].examOnly&&!examOn())).map(([h,l])=>`<div class=ns><h3>${esc(h)}</h3><ul>${l.map(newsItem).join("")}</ul></div>`).join("")}
-  ${examOn()?`<div class=ns><h3>Probe-Kurzarbeit</h3><div class=exam><p style="margin:0"><b>${ex.changed?"Neu:":"Unverändert:"} ${esc(EXAM.title)} · ${esc(EXAM.lesson)}</b></p><p class="muted small" style="margin:4px 0 0">Themen: ${esc(EXAM.parts.map(p=>p.name).join(" · "))}</p>${ex.note?`<p class=small style="margin:6px 0 0">${esc(ex.note)}</p>`:""}${ex.changed?`<p class=small style="margin:6px 0 0"><a class=nlink href="#pruefung" data-act=newsgo data-h="#pruefung">Zur Probe-Kurzarbeit</a></p>`:""}</div></div>`:""}
+  <span class=eyebrow>Update · ${esc(N.date)}</span><h2 id=newsh>Was ist neu?</h2>
+  ${N.sections.filter(x=>!(x[2]&&x[2].examOnly&&!examOn())).map(([h,l])=>`<div class=ns><h3>${esc(h)}</h3><ul>${l.map(newsItem).join("")}</ul></div>`).join("")}
+  ${examOn()&&ex?`<div class=ns><h3>Probe-Kurzarbeit</h3><div class=exam><p style="margin:0"><b>${ex.changed?"Neu:":"Unverändert:"} ${esc(EXAM.title)} · ${esc(EXAM.lesson)}</b></p><p class="muted small" style="margin:4px 0 0">Themen: ${esc(EXAM.parts.map(p=>p.name).join(" · "))}</p>${ex.note?`<p class=small style="margin:6px 0 0">${esc(ex.note)}</p>`:""}${ex.changed?`<p class=small style="margin:6px 0 0"><a class=nlink href="#pruefung" data-act=newsgo data-h="#pruefung">Zur Probe-Kurzarbeit</a></p>`:""}</div></div>`:""}
   <div class=row style="margin-top:18px"><button class=btn data-act=newsok>Verstanden</button></div></div>`;
   ov.addEventListener("click",e=>{if(e.target===ov)newsDone()});document.body.appendChild(ov);ov.querySelector(".btn").focus({preventScroll:true})}
-function newsDone(go){if(me&&!newsSeen()){P.news=NEWS.id;save()}closeOv($("#newsov"));if(go)location.hash=go}
+function newsDone(go){if(me&&!newsSeen()){P.news=curNews().id;save()}closeOv($("#newsov"));if(go)location.hash=go;if(NEWSX)setTimeout(newVersionReload,300)}
 function markLogin(){if(!me)return;const l=P.login&&typeof P.login==="object"?P.login:{},now=Date.now();
   if(l.cur&&now-Math.max(num(l.cur),num(P.updated))<30*6e4)return;P.login={cur:now,prev:num(l.cur)};ls.set("met-p-"+me.key,P)}
 function fmtLogin(t){if(!t)return "Erster Login";const d=new Date(t),hm=d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),k=dayKey(t);
@@ -864,9 +862,9 @@ async function syncFromDb(){
         const before=sig(P),m=mergeProgress(P,r);Object.assign(P,m);
         if(sig(m)!==sig(r)){P.updated=Math.max(Date.now(),num(r.updated)+1);ls.set("met-p-"+k,P);pushDb()}
         else{P.updated=num(r.updated);ls.set("met-p-"+k,P);saveOk=true}
-        if(sig(P)!==before&&!(S&&!S.done))route()}else saveOk=true}
+        if(sig(P)!==before&&!(S&&!S.done))softRoute()}else saveOk=true}
     else pushDb();
-  }catch(e){saveOk=false}renderWho();foot()}
+  }catch(e){saveOk=false}whenIdle(renderWho);foot()}
 /* Vor jedem Hochladen kurz prüfen, ob ein anderes Gerät inzwischen etwas gespeichert hat; dann erst zusammenführen. */
 async function pushDb(){
   if(!db||!me||dbWritable===false)return;if(writing){dirty=true;return}writing=true;const k=me.key;
@@ -891,10 +889,10 @@ const initials=n=>String(n).trim().split(/\s+/).filter(Boolean).map(w=>w[0]).sli
 const firstName=n=>String(n).trim().split(/\s+/)[0]||n;
 /* Kopf rechts: Lernzeit heute und Konto-Menü (Klasse, Zurücksetzen, Konto wechseln) */
 function renderWho(){document.body.classList.toggle("anon",!me);const ac=$("#acct"),wasOpen=!!(ac&&ac.open);
-  $("#who").innerHTML=me?`<span class=tmr title="Gezählt wird nur aktive Lernzeit"><i class=dot id=tdot></i><span id=tmr></span></span>
+  setHTML($("#who"),me?`<span class=tmr title="Gezählt wird nur aktive Lernzeit"><i class=dot id=tdot></i><span id=tmr></span></span>
   <details class=acct id=acct${wasOpen?" open":""}><summary aria-label="Konto-Menü von ${esc(me.name)}"><span class=av aria-hidden=true>${esc(initials(me.name))}</span><span class=an>${esc(firstName(me.name))}</span></summary>
   <div class=menu><div class=mhead><span>Angemeldet als</span><b>${esc(me.name)}</b><span class=lastin>${fmtLogin(num(P.login&&P.login.prev))}</span></div>
-  <button class=mi data-go="#klasse">Klasse · alle Konten</button><button class=mi id=rsbtn data-act=rsopen>Fortschritt zurücksetzen …</button><button class="mi danger" data-act=logout>Konto wechseln</button></div></details>`:"";
+  <button class=mi data-go="#klasse">Klasse · alle Konten</button><button class=mi id=rsbtn data-act=rsopen>Fortschritt zurücksetzen …</button><button class="mi danger" data-act=logout>Konto wechseln</button></div></details>`:"");
   if(me)drawTimer();drawSave()}
 document.addEventListener("click",e=>{const ac=$("#acct");if(ac&&ac.open&&(!ac.contains(e.target)||e.target.closest(".mi")))ac.open=false});
 document.addEventListener("keydown",e=>{const ac=$("#acct");if(e.key==="Escape"&&ac&&ac.open){ac.open=false;ac.querySelector("summary")?.focus()}});
@@ -943,8 +941,8 @@ function pstats(d){const t=timeOf(d),days=t.days;
 function msgBox(){return delMsg&&Date.now()<delMsgT?`<div class="fb info" style="margin-bottom:14px">${esc(delMsg)}</div>`:""}
 function confirmBox(){return delAsk?`<div class="fb bad" style="margin-bottom:16px"><b>Konto „${esc(delAsk.name)}“ wirklich löschen?</b> Das Konto verschwindet mit allen Fortschritten, Prüfungsergebnissen und Lernzeiten für alle Geräte.<div class=row style="margin-top:10px"><button class=btn data-act=delyes>Ja, endgültig löschen</button><button class="btn alt" data-act=delno>Abbrechen</button></div></div>`:""}
 function drawProfiles(){const box=$("#plist");if(!box)return;const list=allProfiles();
-  box.innerHTML=msgBox()+confirmBox()+(list.length?`<h3 style="margin-top:18px">Vorhandene Konten</h3><div class=plist>${list.map(p=>`<div class=prow><button class="btn alt pname" data-act=pickprofile data-name="${esc(p.name)}">${esc(p.name)}</button><button class=xbtn data-act=delprofile data-key="${esc(p.key)}" data-name="${esc(p.name)}" aria-label="Konto ${esc(p.name)} löschen">Löschen</button></div>`).join("")}</div>`:"")}
-function refreshClassViews(){if(!me)drawProfiles();else if(location.hash==="#klasse"){if($("#klist"))drawKlasse();else vKlasse()}}
+  setHTML(box,msgBox()+confirmBox()+(list.length?`<h3 style="margin-top:18px">Vorhandene Konten</h3><div class=plist>${list.map(p=>`<div class=prow><button class="btn alt pname" data-act=pickprofile data-name="${esc(p.name)}">${esc(p.name)}</button><button class=xbtn data-act=delprofile data-key="${esc(p.key)}" data-name="${esc(p.name)}" aria-label="Konto ${esc(p.name)} löschen">Löschen</button></div>`).join("")}</div>`:""))}
+function refreshClassViews(){whenIdle(()=>{if(!me)drawProfiles();else if(location.hash==="#klasse"){if($("#klist"))drawKlasse();else vKlasse()}})}
 async function deleteProfile(key,name){delAsk=null;
   const r=classDocs&&classDocs.get(key),online=!!r&&!r.deleted;let ok=true;
   if(online){if(!db||canWrite===false){ok=false;delMsg=`„${name}“ kann nicht gelöscht werden: Online-Konten darf nur löschen, wer die Seite bearbeiten darf.`}
@@ -954,8 +952,8 @@ async function deleteProfile(key,name){delAsk=null;
 function drawKlasse(){const box=$("#klist");if(!box)return;
   const list=allProfiles();
   const note=!db?"Der Online-Speicher ist noch nicht eingerichtet. Du siehst nur die Konten dieses Browsers.":!classDocs?"Die gemeinsame Liste ist gerade nicht erreichbar. Du siehst nur die Konten dieses Browsers.":"Alle Konten sind online gespeichert und für jeden sichtbar, der die Seite öffnet.";
-  box.innerHTML=`<p class=muted style="margin-top:-6px">${esc(note)}</p>${msgBox()}${confirmBox()}
-  ${list.length?`<div class=scroll><table class="stack klasse"><thead><tr><th>Name</th><th>Heute</th><th>7 Tage</th><th>Gesamt</th><th>${NOWL} sicher</th><th>Letzte Prüfung</th><th></th></tr></thead><tbody>${list.map(p=>{const s=pstats(p.data);return `<tr><td data-l="Name"><b>${esc(p.name)}</b>${me&&me.key===p.key?` <span class=tag>du</span>`:""}${!p.online?` <span class="muted small">nur dieser Browser</span>`:""}</td><td data-l="Heute">${fmtDur(s.today)}</td><td data-l="7 Tage">${fmtDur(s.week)}</td><td data-l="Gesamt">${fmtDur(s.total)}</td><td data-l="${NOWL} sicher"><span class=mbar><i style="width:${Math.max(s.m,2)}%"></i></span> ${s.m} %</td><td data-l="Letzte Prüfung">${s.last===null?"–":s.last+" %"}</td><td data-l=""><button class=xbtn data-act=delprofile data-key="${esc(p.key)}" data-name="${esc(p.name)}">Löschen</button></td></tr>`}).join("")}</tbody></table></div>`:`<p class=muted>Noch keine Konten.</p>`}`}
+  setHTML(box,`<p class=muted style="margin-top:-6px">${esc(note)}</p>${msgBox()}${confirmBox()}
+  ${list.length?`<div class=scroll><table class="stack klasse"><thead><tr><th>Name</th><th>Heute</th><th>7 Tage</th><th>Gesamt</th><th>${NOWL} sicher</th><th>Letzte Prüfung</th><th></th></tr></thead><tbody>${list.map(p=>{const s=pstats(p.data);return `<tr><td data-l="Name"><b>${esc(p.name)}</b>${me&&me.key===p.key?` <span class=tag>du</span>`:""}${!p.online?` <span class="muted small">nur dieser Browser</span>`:""}</td><td data-l="Heute">${fmtDur(s.today)}</td><td data-l="7 Tage">${fmtDur(s.week)}</td><td data-l="Gesamt">${fmtDur(s.total)}</td><td data-l="${NOWL} sicher"><span class=mbar><i style="width:${Math.max(s.m,2)}%"></i></span> ${s.m} %</td><td data-l="Letzte Prüfung">${s.last===null?"–":s.last+" %"}</td><td data-l=""><button class=xbtn data-act=delprofile data-key="${esc(p.key)}" data-name="${esc(p.name)}">Löschen</button></td></tr>`}).join("")}</tbody></table></div>`:`<p class=muted>Noch keine Konten.</p>`}`)}
 function vKlasse(){view(`<h2>Klasse</h2><div id=klist></div>${moveBox()}`);drawKlasse()}
 /* ---------- Umzug & Sicherung ---------- */
 function moveBox(){return `<details class="panel move"><summary>Umzug &amp; Sicherung</summary>
@@ -1105,7 +1103,22 @@ function finish(){
 }
 
 /* ---------- Ansichten ---------- */
-function view(html){$("#view").innerHTML=html}
+/* ---------- Klicks nicht verlieren ----------
+   Ein Klick geht verloren, wenn der Button zwischen Drücken und Loslassen neu gezeichnet wird.
+   Darum warten Aktualisierungen im Hintergrund (Online-Abgleich, Klassenliste), bis losgelassen wurde,
+   und zeichnen nur neu, wenn sich der Inhalt wirklich geändert hat. */
+let ptrDown=false,ptrT=0,softR=false;
+addEventListener("pointerdown",()=>{ptrDown=true;ptrT=Date.now()},true);
+addEventListener("pointerup",()=>{ptrDown=false;ptrT=Date.now()},true);
+addEventListener("pointercancel",()=>{ptrDown=false;ptrT=Date.now()},true);
+const ptrBusy=()=>ptrDown?Date.now()-ptrT<5e3:Date.now()-ptrT<450;
+function whenIdle(f){if(ptrBusy()){setTimeout(()=>whenIdle(f),120);return}f()}
+function setHTML(el,html){if(!el||el.__h===html)return false;el.innerHTML=html;el.__h=html;return true}
+function view(html){const v=$("#view");if(!softR){v.innerHTML=html;v.__h=html;return}
+  if(v.__h===html)return;const a=document.activeElement;if(a&&v.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  const open=[...v.querySelectorAll("details[open]>summary")].map(x=>x.textContent);v.innerHTML=html;v.__h=html;
+  v.querySelectorAll("details>summary").forEach(x=>{if(open.includes(x.textContent))x.parentElement.open=true})}
+function softRoute(){whenIdle(()=>{softR=true;try{route(true)}finally{softR=false}})}
 function setNav(h){document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")===h));placeInd(true)}
 /* Gleitende Markierung unter dem aktiven Tab (nur transform/width, 220 ms ease-out) */
 function placeInd(anim){const n=$("#nav"),i=n&&n.querySelector(".ind"),a=n&&n.querySelector("a.on");if(!i)return;if(!a){n.classList.remove("ready");return}
@@ -1420,7 +1433,7 @@ function buildTest(scope,tid){
 }
 
 /* ---------- Routing & Ereignisse ---------- */
-function route(){
+function route(soft){soft=soft===true;
   renderWho();foot();setTimeout(newsCheck,0);
   if(!me){vLogin();return}
   {const was=wasLearning;wasLearning=learningView();if(wasLearning&&!was){lastAct=Date.now();pend=0}if(!wasLearning)pend=0}
@@ -1432,10 +1445,25 @@ function route(){
   if(h.startsWith("#thema-")){setNav("#lernen");vTopic(h.slice(7));return}
   setNav(h);
   ({"#lernen":vLernen,"#vokabeln":vVokabeln,"#wiederholen":vWiederholen,"#test":vTest,"#pruefung":vPruefung,"#klasse":vKlasse}[h]||vStart)();
-  window.scrollTo(0,0);
+  if(!soft)window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
-{let wasOn=examOn();setInterval(()=>{if(wasOn&&!examOn()){wasOn=false;if(me&&!(S&&!S.done))route()}},15e3)}
+/* Neue Version erkennen: Ist die Seite schon offen, wenn ein Update veröffentlicht wird, holt sie sich die neue Update-Meldung
+   und zeigt sie sofort an (nie während einer Übung oder Prüfung). Nach „Verstanden“ lädt sie sich neu, damit die neue Version aktiv wird.
+   Pro neuer Version höchstens ein automatisches Neuladen, damit es keine Schleife geben kann. */
+let newVerId=null;
+function newVersionReload(){const busy=()=>(S&&!S.done)||$("#lvlov")||$("#rsov")||$("#newsov")||(()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value})();
+  if(busy()){setTimeout(()=>whenIdle(newVersionReload),3e3);return}
+  if(me&&P.updated)ls.set("met-p-"+me.key,P);try{sessionStorage.setItem("met-reloaded",newVerId)}catch(e){}location.reload()}
+{const chk=async()=>{if(newVerId||!/^https?:$/.test(location.protocol)||document.visibilityState!=="visible")return;
+  try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text(),m=t.match(/const NEWS=\{id:"([^"]+)"/);
+    if(!m||m[1]===NEWS.id)return;let done=null;try{done=sessionStorage.getItem("met-reloaded")}catch(e){}if(done===m[1])return;
+    newVerId=m[1];let nx=null;try{const i=t.indexOf("const NEWS="),j=t.indexOf("\nconst newsSeen=",i),k=t.lastIndexOf("};",j);nx=new Function("return ("+t.slice(i+11,k+1)+")")()}catch(e){nx=null}
+    const show=()=>{if((S&&!S.done)||$("#lvlov")||$("#rsov")){setTimeout(()=>whenIdle(show),3e3);return}
+      if(me&&nx&&nx.id&&Array.isArray(nx.sections)&&!(typeof P.news==="string"&&P.news>=nx.id)){NEWSX=nx;$("#newsov")?.remove();newsCheck()}else newVersionReload()};
+    whenIdle(show)}catch(e){}};
+  setInterval(chk,60e3);addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}
+{let wasOn=examOn();setInterval(()=>{if(wasOn&&!examOn()){wasOn=false;if(me&&!(S&&!S.done))softRoute()}},15e3)}
 /* Seitenwechsel: kurzes Einblenden (häufig gesehen, daher nur 180 ms und 4 px) */
 const lessMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 addEventListener("hashchange",()=>{const v=$("#view");if(!v||!v.animate)return;
